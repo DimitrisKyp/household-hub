@@ -65,6 +65,20 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 30, // 30 days
     updateAge: 60 * 60 * 24, // extend the session at most once a day
+    // A signed copy of the session and user in a short-lived cookie (HttpOnly, HMAC-signed with
+    // BETTER_AUTH_SECRET, so it can't be forged), so most requests skip the two lookups (session, then
+    // user) that every page load otherwise starts with.
+    //
+    // The trade-off: a session removed from the database (sign out on another device, password reset)
+    // keeps working on the other devices for up to maxAge. Household access is NOT affected: membership
+    // and role come from the database on every request (lib/dal.ts), so removing a member is immediate.
+    //
+    // Pages (Server Components) can read this cookie but not renew it; Route Handlers and Server Actions
+    // renew it, e.g. /api/notifications/unread, which the open app calls after every navigation.
+    cookieCache: {
+      enabled: true,
+      maxAge: 5 * 60,
+    },
   },
   // Lets Server Actions set the login cookie. Must stay the last plugin.
   plugins: [nextCookies()],

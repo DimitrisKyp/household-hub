@@ -96,6 +96,10 @@ added aren't confirmed yet. Sign in once, and a fresh link appears in the termin
 
 - **Forgot your password?** Use the link on the sign-in page. The reset link (in the terminal
   locally) works once, for 1 hour, and signs you out on every device.
+- **Signing other devices out takes up to 5 minutes.** The session is cached in a signed cookie
+  (`cookieCache` in `src/lib/auth.ts`) so most requests skip the session lookups. A device already
+  signed in keeps that copy until it expires. Access to the household is checked against the database
+  on every request, so removing a member or changing their role applies immediately.
 - **Change your password** on the **Account** page (side menu, or click your name).
 - **Invite household members** on the **Members** page (owner only). They get an email link
   (7 days, single use), choose their own password and join as **Editor** or **Viewer**.

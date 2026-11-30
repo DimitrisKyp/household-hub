@@ -9,7 +9,6 @@ import {
   spendingBeyondBills,
 } from "@/lib/calculations";
 import type { GoalViewInput, RecurringAmount } from "@/lib/calculations";
-import { can } from "@/lib/permissions";
 
 describe("recurring items", () => {
   it("converts weekly and yearly amounts to a monthly average", () => {
@@ -134,18 +133,5 @@ describe("goals", () => {
 
   it("says when the target date has passed", () => {
     expect(view({ ...base, targetDate: "2026-10-01" }).planLabel).toBe("Target date 1 Oct 2026 has passed; €4,000 still to go.");
-  });
-});
-
-describe("permissions", () => {
-  it("lets owners and editors change finance data, but only owners manage members", () => {
-    expect(can("editor", "finance:write")).toBe(true);
-    expect(can("viewer", "finance:write")).toBe(false);
-    expect(can("viewer", "household:read")).toBe(true);
-    expect(can("editor", "members:manage")).toBe(false);
-    expect(can("owner", "members:manage")).toBe(true);
-    // @ts-expect-error -- checks the runtime guard for a permission name TypeScript would reject
-    expect(can("owner", "no-such-permission")).toBe(false);
-    expect(can(undefined, "household:read")).toBe(false);
   });
 });

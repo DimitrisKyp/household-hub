@@ -6,8 +6,11 @@ import { and, count, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { db, type DbExecutor } from "@/db";
 import { category, expense, householdMember, notification, type MemberRole } from "@/db/schema";
 import { monthStart } from "@/lib/forecast";
+import { UUID_PATTERN } from "@/lib/forms";
 import { publish } from "@/lib/live";
 import { budgetAlertMessage, budgetDedupeKey, budgetThreshold } from "@/lib/notification-messages";
+import { can } from "@/lib/policy";
+import type { ServiceContext } from "@/lib/services/core";
 
 /** How many notifications the notification centre shows. */
 export const NOTIFICATIONS_SHOWN = 50;
@@ -129,10 +132,14 @@ export async function checkBudgetAlert({
   });
 }
 
-const forUser = (userId: string, householdId: string) => and(eq(notification.userId, userId), eq(notification.householdId, householdId));
+// ── The signed-in user's notification centre ─────────────────────────────────
+// Lists only ever query the caller's own rows; marking one read loads it and checks the policy
+// ("notification.read": only your own), the same rule a page would use.
+
+const forUser = (ctx: ServiceContext) => and(eq(notification.userId, ctx.user.id), eq(notification.householdId, ctx.householdId));
 
 /** The user's latest notifications in this household, newest first. */
-export async function listNotifications(userId: string, householdId: string, { limit = NOTIFICATIONS_SHOWN }: { limit?: number } = {}) {
+export async function listNotifications(ctx: ServiceContext, { limit = NOTIFICATIONS_SHOWN }: { limit?: number } = {}) {
   return db
     .select({
       id: notification.id,
@@ -145,32 +152,38 @@ export async function listNotifications(userId: string, householdId: string, { l
       createdAt: notification.createdAt,
     })
     .from(notification)
-    .where(forUser(userId, householdId))
+    .where(forUser(ctx))
     .orderBy(desc(notification.createdAt), desc(notification.id))
     .limit(limit);
 }
 
-export async function unreadNotificationCount(userId: string, householdId: string) {
+export async function unreadNotificationCount(ctx: ServiceContext) {
   const [row] = await db
     .select({ unread: count() })
     .from(notification)
-    .where(and(forUser(userId, householdId), isNull(notification.readAt)));
+    .where(and(forUser(ctx), isNull(notification.readAt)));
   return row?.unread ?? 0;
 }
 
-/** Marks one notification read and returns its link (null if it isn't this user's). */
-export async function markNotificationRead(userId: string, householdId: string, notificationId: string) {
-  const [row] = await db
+/** Marks one notification read and returns its link, or null if there's no such notification of this user's. */
+export async function markNotificationRead(ctx: ServiceContext, notificationId: string) {
+  if (!UUID_PATTERN.test(notificationId)) return null;
+  const [found] = await db
+    .select({ id: notification.id, householdId: notification.householdId, userId: notification.userId, link: notification.link })
+    .from(notification)
+    .where(eq(notification.id, notificationId));
+  // Someone else's notification gets the same answer as a missing one, so ids can't be probed.
+  if (!found || !can(ctx.subject, "notification.read", found)) return null;
+  await db
     .update(notification)
     .set({ readAt: sql`coalesce(${notification.readAt}, now())` })
-    .where(and(forUser(userId, householdId), eq(notification.id, notificationId)))
-    .returning({ link: notification.link });
-  return row ?? null;
+    .where(eq(notification.id, found.id));
+  return { link: found.link };
 }
 
-export async function markAllNotificationsRead(userId: string, householdId: string) {
+export async function markAllNotificationsRead(ctx: ServiceContext) {
   await db
     .update(notification)
     .set({ readAt: sql`now()` })
-    .where(and(forUser(userId, householdId), isNull(notification.readAt)));
+    .where(and(forUser(ctx), isNull(notification.readAt)));
 }

@@ -7,10 +7,10 @@ import Panel from "@/components/Panel";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
-import { goalView } from "@/lib/finance";
+import { goalView } from "@/lib/calculations";
 import { loadSavingsForecast } from "@/lib/forecast-data";
 import { formatMoney, todayIn } from "@/lib/format";
-import { can } from "@/lib/permissions";
+import { can } from "@/lib/policy";
 import { buttonClasses } from "@/components/ui/Button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,12 +19,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function GoalsPage() {
-  const { householdId, role, currency, timezone } = await requireHousehold();
+  const ctx = await requireHousehold();
+  const { currency, timezone } = ctx;
   const [locale, t] = await Promise.all([getLocale(), getTranslations("goals")]);
-  const canEdit = can(role, "finance:write");
+  const canEdit = can(ctx.subject, "goal.manage");
   const today = todayIn(timezone);
 
-  const { forecast, goals, paces } = await loadSavingsForecast(householdId, { today, timezone, currency, locale });
+  const { forecast, goals, paces } = await loadSavingsForecast(ctx, { today, locale });
   const views = goals.map(item => goalView(item, { currency, today, pace: paces.get(item.id), locale }));
   const open = views.filter(item => item.status !== "completed");
   const completed = views.filter(item => item.status === "completed");

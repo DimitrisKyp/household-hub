@@ -43,6 +43,13 @@
       "when": 1795612556198,
       "tag": "0005_task_amount",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796042710563,
+      "tag": "0006_fk_indexes",
+      "breakpoints": true
     }
   ]
 }

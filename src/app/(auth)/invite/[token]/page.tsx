@@ -7,7 +7,7 @@ import Messages from "@/i18n/MessagesProvider";
 import { getTranslations } from "@/i18n/server";
 import { signOutAction } from "@/lib/actions/auth";
 import { getMembership, getSession } from "@/lib/dal";
-import { getInviteByToken } from "@/lib/invites";
+import { getInviteByToken } from "@/lib/services/invites";
 import { buttonClasses } from "@/components/ui/Button";
 
 // The token is in the URL: don't leak it to other sites through the Referer header.

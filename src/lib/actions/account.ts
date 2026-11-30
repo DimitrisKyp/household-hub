@@ -2,26 +2,28 @@
 
 // Server Actions for the Account page: your name, language and theme, and (owner only) the
 // household settings. chooseLanguageAction also serves the sign-in pages.
-import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { db } from "@/db";
-import { household } from "@/db/schema";
+import type * as z from "zod";
 import { isLocale } from "@/i18n/config";
 import { getTranslations, rememberLocale } from "@/i18n/server";
+import { failureState } from "@/lib/action-state";
 import { auth } from "@/lib/auth";
-import { getMembership, getSession, requirePermission, requireUser } from "@/lib/dal";
-import { field, type FieldErrors, type FormState } from "@/lib/forms";
-import { liveMessage, publish } from "@/lib/live";
-import { CURRENCIES, isTheme, rememberTheme, saveLocale, saveTheme, timezones, type Theme } from "@/lib/preferences";
+import { getMembership, getSession, requireHousehold, requireUser } from "@/lib/dal";
+import { field, fields, type FormState } from "@/lib/forms";
+import { publish } from "@/lib/live";
+import { isTheme, rememberTheme, type Theme } from "@/lib/preferences";
+import { updateHouseholdSettings, type householdSettingsSchema } from "@/lib/services/households";
+import { saveLocale, saveTheme } from "@/lib/services/users";
 import type { Locale } from "@/i18n/config";
 
 const MAX_NAME_LENGTH = 100;
+const HOUSEHOLD_FIELDS = ["name", "currency", "timezone"] as const;
 
 export type ThemeFormState = FormState & { theme?: Theme };
 export type LanguageFormState = FormState & { locale?: Locale };
 export type ProfileFormState = FormState<{ name: string }>;
-export type HouseholdSettings = { name: string; currency: string; timezone: string };
+export type HouseholdSettings = Record<keyof z.input<typeof householdSettingsSchema>, string>;
 export type HouseholdFormState = FormState<HouseholdSettings>;
 
 export async function updateThemeAction(_previousState: ThemeFormState, formData: FormData): Promise<ThemeFormState> {
@@ -73,28 +75,9 @@ export async function updateProfileAction(_previousState: ProfileFormState, form
 }
 
 export async function updateHouseholdAction(_previousState: HouseholdFormState, formData: FormData): Promise<HouseholdFormState> {
-  const context = await requirePermission("household:manage");
-  const t = await getTranslations("account");
-  const values: HouseholdSettings = {
-    name: field(formData, "name"),
-    currency: field(formData, "currency"),
-    timezone: field(formData, "timezone"),
-  };
-
-  const errors: FieldErrors = {};
-  if (!values.name) errors.name = t("household.nameMissing");
-  else if (values.name.length > MAX_NAME_LENGTH) errors.name = t("household.nameTooLong");
-  if (!CURRENCIES.includes(values.currency)) errors.currency = t("household.chooseCurrency");
-  if (!timezones().includes(values.timezone)) errors.timezone = t("household.chooseTimezone");
-  if (Object.keys(errors).length) return { errors, values };
-
-  await db.update(household).set(values).where(eq(household.id, context.householdId));
-  revalidatePath("/", "layout");
-  await publish({
-    householdId: context.householdId,
-    kind: "members",
-    actorId: context.user.id,
-    message: liveMessage("householdSettingsUpdated", { name: context.user.name }),
-  });
+  const ctx = await requireHousehold();
+  const values: HouseholdSettings = fields(formData, HOUSEHOLD_FIELDS);
+  const [result, t] = await Promise.all([updateHouseholdSettings(ctx, values), getTranslations("account")]);
+  if (!result.ok) return failureState(t, result, { values });
   return { success: t("household.saved"), values };
 }

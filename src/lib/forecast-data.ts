@@ -1,36 +1,28 @@
 // Loads everything the savings forecast needs, so the Goals and Insights pages show the same numbers.
 import "server-only";
-import {
-  billsByCategory,
-  firstExpenseDate,
-  goalContributionsByMonth,
-  listCategories,
-  listGoals,
-  listRecurringItems,
-  monthlyNeeded,
-  monthlySpending,
-  recurringTotals,
-  spendingBeyondBills,
-} from "@/lib/finance";
+import { billsByCategory, monthlyNeeded, recurringTotals, spendingBeyondBills } from "@/lib/calculations";
 import { forecastView, goalPace, LOOKBACK_MONTHS, monthStart, savingsForecast, typicalSpending } from "@/lib/forecast";
+import type { ServiceContext } from "@/lib/services/core";
+import { listCategories } from "@/lib/services/categories";
+import { firstExpenseDate, monthlySpending } from "@/lib/services/expenses";
+import { goalContributionsByMonth, listGoals } from "@/lib/services/goals";
+import { listRecurringItems } from "@/lib/services/recurring";
 
 /**
  * The forecast panel's labels (null when there's nothing to forecast), plus the goals and each goal's
  * recent pace (Map of goalId → pace or null), which the Goals page reuses for its cards. Labels are in `locale`.
  */
-export async function loadSavingsForecast(
-  householdId: string,
-  { today, timezone, currency, locale }: { today: string; timezone: string; currency: string; locale?: string | null },
-) {
+export async function loadSavingsForecast(ctx: ServiceContext, { today, locale }: { today: string; locale?: string | null }) {
+  const { currency } = ctx;
   // The last few full months (not the current one, which is still in progress).
   const history = { from: monthStart(today, -LOOKBACK_MONTHS), to: monthStart(today) };
   const [goals, recurring, categories, spending, firstExpenseOn, contributions] = await Promise.all([
-    listGoals(householdId, { timezone }),
-    listRecurringItems(householdId),
-    listCategories(householdId),
-    monthlySpending(householdId, history),
-    firstExpenseDate(householdId),
-    goalContributionsByMonth(householdId, history),
+    listGoals(ctx),
+    listRecurringItems(ctx),
+    listCategories(ctx),
+    monthlySpending(ctx, history),
+    firstExpenseDate(ctx),
+    goalContributionsByMonth(ctx, history),
   ]);
 
   const paces = new Map(

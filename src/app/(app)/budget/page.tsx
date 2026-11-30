@@ -8,10 +8,12 @@ import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { recurringRow } from "@/lib/budget-view";
 import { netWorth } from "@/lib/calculations";
-import { listAssets, listRecurringItems, recurringTotals } from "@/lib/finance";
+import { recurringTotals } from "@/lib/calculations";
 import { formatMoney } from "@/lib/format";
-import { listMembers } from "@/lib/invites";
-import { can } from "@/lib/permissions";
+import { can } from "@/lib/policy";
+import { listAssets } from "@/lib/services/assets";
+import { listMembers } from "@/lib/services/members";
+import { listRecurringItems } from "@/lib/services/recurring";
 import { buttonClasses } from "@/components/ui/Button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,16 +24,13 @@ export async function generateMetadata(): Promise<Metadata> {
 // Finances: regular income and what the household owns (net worth). Fixed bills and category
 // limits are on the Spending page (/categories).
 export default async function BudgetPage() {
-  const { householdId, role, currency } = await requireHousehold();
-  const canEdit = can(role, "finance:write");
+  const ctx = await requireHousehold();
+  const { currency } = ctx;
+  const canEdit = can(ctx.subject, "recurring.manage");
   const [locale, t] = await Promise.all([getLocale(), getTranslations("budget")]);
   const money = (amount: number) => formatMoney(amount, currency, locale);
 
-  const [recurring, assets, members] = await Promise.all([
-    listRecurringItems(householdId),
-    listAssets(householdId),
-    canEdit ? listMembers(householdId) : [],
-  ]);
+  const [recurring, assets, members] = await Promise.all([listRecurringItems(ctx), listAssets(ctx), canEdit ? listMembers(ctx) : []]);
 
   const income = recurring.filter(item => item.type === "income").map(item => recurringRow(item, t, money));
   const totals = recurringTotals(recurring);

@@ -10,15 +10,10 @@ import { dateLocale } from "@/i18n/config";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
-import {
-  billsByCategory,
-  listRecurringItems,
-  monthlySpending,
-  recurringTotals,
-  spendingBeyondBills,
-  spendingByCategory,
-} from "@/lib/finance";
+import { billsByCategory, recurringTotals, spendingBeyondBills } from "@/lib/calculations";
 import { loadSavingsForecast } from "@/lib/forecast-data";
+import { monthlySpending, spendingByCategory } from "@/lib/services/expenses";
+import { listRecurringItems } from "@/lib/services/recurring";
 import { formatMoney, formatMonth, todayIn } from "@/lib/format";
 import { INSIGHT_RANGES, monthlySeries, parseInsightRange, rangeMonths, topCategories } from "@/lib/insights";
 import { buttonClasses } from "@/components/ui/Button";
@@ -48,7 +43,8 @@ function shortMonth(isoDate: string, isFirst: boolean, locale: string) {
 }
 
 export default async function InsightsPage({ searchParams }: PageProps<"/insights">) {
-  const { householdId, currency, timezone } = await requireHousehold();
+  const ctx = await requireHousehold();
+  const { currency, timezone } = ctx;
   const [locale, t] = await Promise.all([getLocale(), getTranslations("insights")]);
   const money = (amount: number) => formatMoney(amount, currency, locale);
   const today = todayIn(timezone);
@@ -56,10 +52,10 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
   const { months, from, to } = rangeMonths(rangeKey, today);
 
   const [spending, categories, recurring, { forecast }] = await Promise.all([
-    monthlySpending(householdId, { from, to }),
-    spendingByCategory(householdId, { from, to }),
-    listRecurringItems(householdId),
-    loadSavingsForecast(householdId, { today, timezone, currency, locale }),
+    monthlySpending(ctx, { from, to }),
+    spendingByCategory(ctx, { from, to }),
+    listRecurringItems(ctx),
+    loadSavingsForecast(ctx, { today, locale }),
   ]);
   const totals = recurringTotals(recurring);
   const bills = billsByCategory(recurring);

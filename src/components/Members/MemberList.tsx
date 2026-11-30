@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { changeMemberRoleAction, removeMemberAction } from "@/lib/actions/members";
 import type { FormState } from "@/lib/forms";
-import type { listMembers } from "@/lib/invites";
+import type { listMembers } from "@/lib/services/members";
 import { useTranslations } from "@/i18n/client";
 
 /** A member as the members page passes it: a row from listMembers, with the join date as a label. */

@@ -1,20 +1,22 @@
-// Household invitations: creating, looking up and accepting them.
+// Household invitations: tokens, looking one up from its link, and accepting it.
 // Only a SHA-256 hash of each invite token is stored; the raw token exists only in the email link,
 // so someone reading the database can't use it to join.
+// The token is the capability: whoever holds a valid one may join, so these functions take no
+// household context or policy check. Sending, resending and revoking invites is owner-only and
+// lives in services/members.ts.
 import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, type Transaction } from "@/db";
 import { account, household, householdMember, invite, user, type Invite, type MemberRole } from "@/db/schema";
 import { getTranslations } from "@/i18n/server";
 import { auth } from "@/lib/auth";
 import { memberJoinedMessage, welcomeMessage } from "@/lib/notification-messages";
 import { liveMessage, publish } from "@/lib/live";
-import { memberIds, notify } from "@/lib/notifications";
+import { memberIds, notify } from "@/lib/services/notifications";
 
 export const INVITE_TTL_DAYS = 7;
-/** Roles an invite can give (never "owner"; the database checks that too). */
-/** Roles an invite (or a role change) can give; "owner" is never handed out. `as const` keeps the exact values. */
+/** Roles an invite (or a role change) can give; "owner" is never handed out (the policy and the database check that too). */
 export const INVITABLE_ROLES = ["editor", "viewer"] as const satisfies readonly MemberRole[];
 export type InvitableRole = (typeof INVITABLE_ROLES)[number];
 
@@ -24,32 +26,6 @@ export const inviteExpiry = () => new Date(Date.now() + INVITE_TTL_DAYS * 24 * 6
 
 /** Thrown for expected problems; `message` is safe to show to the user. */
 export class InviteError extends Error {}
-
-/** Members of a household, owner first, then by join date. */
-export async function listMembers(householdId: string) {
-  return db
-    .select({
-      memberId: householdMember.id,
-      userId: user.id,
-      name: user.name,
-      email: user.email,
-      role: householdMember.role,
-      joinedAt: householdMember.joinedAt,
-    })
-    .from(householdMember)
-    .innerJoin(user, eq(user.id, householdMember.userId))
-    .where(eq(householdMember.householdId, householdId))
-    .orderBy(sql`case when ${householdMember.role} = 'owner' then 0 else 1 end`, asc(householdMember.joinedAt));
-}
-
-/** Invites not yet accepted or revoked (including expired ones, so they can be resent). */
-export async function listOpenInvites(householdId: string) {
-  return db
-    .select({ id: invite.id, email: invite.email, role: invite.role, expiresAt: invite.expiresAt })
-    .from(invite)
-    .where(and(eq(invite.householdId, householdId), isNull(invite.acceptedAt), isNull(invite.revokedAt)))
-    .orderBy(asc(invite.createdAt));
-}
 
 /**
  * The invite behind a link, with household and inviter names, or null if the token is unknown.

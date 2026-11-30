@@ -1,9 +1,9 @@
-// The daily reminders job (lib/reminder-data.ts, runDueReminders). Called once a day by a scheduler:
+// The daily reminders job (lib/services/reminders.ts, runDueReminders). Called once a day by a scheduler:
 // Vercel Cron (vercel.json) on Vercel, or any cron that can send an HTTP request elsewhere, e.g.
 //   curl -H "Authorization: Bearer $CRON_SECRET" https://nestestia.com/api/cron/reminders
 // Vercel sends that header by itself when the CRON_SECRET environment variable is set.
 import { timingSafeEqual } from "node:crypto";
-import { runDueReminders } from "@/lib/reminder-data";
+import { runDueReminders } from "@/lib/services/reminders";
 
 // Sending the emails can take a while with many households.
 export const maxDuration = 60;

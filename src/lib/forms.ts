@@ -8,6 +8,11 @@ export const EMAIL_COOLDOWN_MS = 60 * 1000;
 /** A trimmed text field from a FormData ("" if missing). */
 export const field = (formData: FormData, key: string) => String(formData.get(key) ?? "").trim();
 
+/** Several trimmed text fields at once, e.g. fields(formData, ["title", "amount"]) → { title, amount }. */
+export function fields<K extends string>(formData: FormData, keys: readonly K[]): Record<K, string> {
+  return Object.fromEntries(keys.map(key => [key, field(formData, key)])) as Record<K, string>;
+}
+
 /** A password field, untrimmed (spaces are allowed in passwords). */
 export const passwordField = (formData: FormData, key: string) => String(formData.get(key) ?? "");
 

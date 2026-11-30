@@ -2,7 +2,7 @@
 
 // Spending categories with an optional monthly limit. Shared by expenses, recurring bills and budgets.
 import { useActionState } from "react";
-import type { listCategories } from "@/lib/finance";
+import type { listCategories } from "@/lib/services/categories";
 import type { FormState } from "@/lib/forms";
 import TextField, { FormError, FormSuccess, InlineMessage } from "@/components/ui/Field";
 import { addCategoryAction, deleteCategoryAction, setCategoryArchivedAction, updateCategoryLimitAction } from "@/lib/actions/budget";

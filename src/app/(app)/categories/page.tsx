@@ -8,9 +8,11 @@ import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
 import { recurringRow } from "@/lib/budget-view";
-import { listCategories, listRecurringItems, recurringTotals } from "@/lib/finance";
+import { recurringTotals } from "@/lib/calculations";
 import { formatMoney } from "@/lib/format";
-import { can } from "@/lib/permissions";
+import { can } from "@/lib/policy";
+import { listCategories } from "@/lib/services/categories";
+import { listRecurringItems } from "@/lib/services/recurring";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [t, common] = await Promise.all([getTranslations("budget"), getTranslations("common")]);
@@ -20,15 +22,13 @@ export async function generateMetadata(): Promise<Metadata> {
 // Spending: expense categories with their monthly limits (the budget breakdown on the dashboard)
 // and the fixed bills that repeat.
 export default async function CategoriesPage() {
-  const { householdId, role, currency } = await requireHousehold();
-  const canEdit = can(role, "finance:write");
+  const ctx = await requireHousehold();
+  const { currency } = ctx;
+  const canEdit = can(ctx.subject, "category.manage");
   const [locale, t] = await Promise.all([getLocale(), getTranslations("budget")]);
 
   const money = (amount: number) => formatMoney(amount, currency, locale);
-  const [allCategories, recurring] = await Promise.all([
-    listCategories(householdId, { includeArchived: true }),
-    listRecurringItems(householdId),
-  ]);
+  const [allCategories, recurring] = await Promise.all([listCategories(ctx, { includeArchived: true }), listRecurringItems(ctx)]);
   const bills = recurring.filter(item => item.type === "expense").map(item => recurringRow(item, t, money));
   const billsTotal = recurringTotals(recurring).expenses;
   const activeCategories = allCategories.filter(item => !item.isArchived);

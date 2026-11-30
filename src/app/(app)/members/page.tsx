@@ -7,9 +7,9 @@ import { dateLocale } from "@/i18n/config";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
-import { listMembers, listOpenInvites } from "@/lib/invites";
+import { listMembers, listOpenInvites } from "@/lib/services/members";
 import type { MemberRole } from "@/db/schema";
-import { can } from "@/lib/permissions";
+import { can } from "@/lib/policy";
 import { buttonClasses } from "@/components/ui/Button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,18 +20,19 @@ export async function generateMetadata(): Promise<Metadata> {
 const ROLES = ["owner", "editor", "viewer"] as const satisfies readonly MemberRole[];
 
 export default async function MembersPage() {
-  const { user, householdId, householdName, role, timezone } = await requireHousehold();
+  const ctx = await requireHousehold();
+  const { user, householdName, timezone } = ctx;
   const [locale, t, common] = await Promise.all([getLocale(), getTranslations("members"), getTranslations("common")]);
-  const canManage = can(role, "members:manage");
+  const canManage = can(ctx.subject, "member.manage");
 
   // Dates are formatted here, in the household's timezone, so server and browser agree.
   const formatDate = (date: Date) =>
     new Intl.DateTimeFormat(dateLocale(locale), { day: "numeric", month: "short", year: "numeric", timeZone: timezone }).format(date);
   const now = new Date();
 
-  const members = (await listMembers(householdId)).map(({ joinedAt, ...member }) => ({ ...member, joinedLabel: formatDate(joinedAt) }));
+  const members = (await listMembers(ctx)).map(({ joinedAt, ...member }) => ({ ...member, joinedLabel: formatDate(joinedAt) }));
   const invites = canManage
-    ? (await listOpenInvites(householdId)).map(({ expiresAt, ...invite }) => ({
+    ? (await listOpenInvites(ctx)).map(({ expiresAt, ...invite }) => ({
         ...invite,
         expired: expiresAt <= now,
         expiresLabel: formatDate(expiresAt),

@@ -7,9 +7,9 @@ import { dateLocale } from "@/i18n/config";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
-import { monthSummary } from "@/lib/finance";
+import { monthSummary } from "@/lib/services/recurring";
 import { formatMoney } from "@/lib/format";
-import { unreadNotificationCount } from "@/lib/notifications";
+import { unreadNotificationCount } from "@/lib/services/notifications";
 import type { Metadata } from "next";
 
 // Signed-in pages are private: keep them out of search results.
@@ -17,12 +17,13 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Redirects to /sign-in (no valid session) or /onboarding (no household).
-  const { user, householdId, householdName, role, currency, timezone } = await requireHousehold();
+  const ctx = await requireHousehold();
+  const { user, householdName, role, currency, timezone } = ctx;
   const [t, locale, { net }, unreadCount] = await Promise.all([
     getTranslations("common"),
     getLocale(),
-    monthSummary(householdId, timezone),
-    unreadNotificationCount(user.id, householdId),
+    monthSummary(ctx),
+    unreadNotificationCount(ctx),
   ]);
   const dateLabel = new Intl.DateTimeFormat(dateLocale(locale), {
     weekday: "long",

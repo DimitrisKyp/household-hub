@@ -1,14 +1,13 @@
-// Data Access Layer: the single place that answers "who is this user, which household are they in,
-// and what may they do?". Every page and Server Action that touches household data goes through here.
+// Data Access Layer: the single place that answers "who is this user, and which household are they in?".
+// Every page, Server Action and Route Handler that touches household data starts here, then passes
+// the context to a service (lib/services), which checks the policy (lib/policy.ts) and runs the queries.
 import "server-only";
-import { asc, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { db } from "@/db";
-import { household, householdMember } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { can, type Permission } from "@/lib/permissions";
+import type { Subject } from "@/lib/policy";
+import { findMembership } from "@/lib/services/households";
 
 /** The current session ({ session, user }) or null. Validated against the database. */
 export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
@@ -25,39 +24,29 @@ export const requireUser = cache(async () => {
  * A user can belong to several households; until there is a switcher, the one they own
  * (otherwise the oldest membership) is used.
  */
-export const getMembership = cache(async (userId: string) => {
-  const [row] = await db
-    .select({
-      householdId: household.id,
-      householdName: household.name,
-      currency: household.currency,
-      timezone: household.timezone,
-      role: householdMember.role,
-    })
-    .from(householdMember)
-    .innerJoin(household, eq(household.id, householdMember.householdId))
-    .where(eq(householdMember.userId, userId))
-    .orderBy(sql`case when ${householdMember.role} = 'owner' then 0 else 1 end`, asc(householdMember.joinedAt))
-    .limit(1);
-  return row ?? null;
+export const getMembership = cache((userId: string) => findMembership(userId));
+
+/** User + household + role, and the same as a policy subject. */
+async function householdContext<User extends { id: string }>(user: User) {
+  const membership = await getMembership(user.id);
+  if (!membership) return null;
+  const subject: Subject = { userId: user.id, householdId: membership.householdId, role: membership.role };
+  return { user, ...membership, subject };
+}
+
+/** The signed-in user's household context, or null (not signed in, or no household). For Route Handlers. */
+export const getHouseholdContext = cache(async () => {
+  const session = await getSession();
+  return session ? householdContext(session.user) : null;
 });
 
-/** User + household + role, or redirect (to sign-in, or to onboarding if they have no household). */
+/** User + household + role (+ policy subject), or redirect (to sign-in, or to onboarding if they have no household). */
 export const requireHousehold = cache(async () => {
   const user = await requireUser();
-  const membership = await getMembership(user.id);
-  if (!membership) redirect("/onboarding");
-  return { user, ...membership };
+  const context = await householdContext(user);
+  if (!context) redirect("/onboarding");
+  return context;
 });
 
-/** What requireHousehold / requirePermission return: the user, their household and their role. */
+/** What requireHousehold returns, and what every household service takes as its first argument. */
 export type HouseholdContext = Awaited<ReturnType<typeof requireHousehold>>;
-
-/** Like requireHousehold, but also enforces a permission from lib/permissions.ts. */
-export async function requirePermission(permission: Permission) {
-  const context = await requireHousehold();
-  if (!can(context.role, permission)) {
-    throw new Error("You don't have permission to do that.");
-  }
-  return context;
-}

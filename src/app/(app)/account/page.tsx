@@ -10,7 +10,7 @@ import { LOCALE_NAMES, LOCALES } from "@/i18n/config";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
-import { can } from "@/lib/permissions";
+import { can } from "@/lib/policy";
 import { CURRENCIES, currentTheme, THEMES, timezones } from "@/lib/preferences";
 import { buttonClasses } from "@/components/ui/Button";
 
@@ -20,14 +20,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AccountPage() {
-  const { user, householdName, role, currency, timezone } = await requireHousehold();
+  const { user, householdName, role, currency, timezone, subject } = await requireHousehold();
   const [theme, locale, t, common] = await Promise.all([
     currentTheme(),
     getLocale(),
     getTranslations("account"),
     getTranslations("common"),
   ]);
-  const canManageHousehold = can(role, "household:manage");
+  const canManageHousehold = can(subject, "household.update");
 
   return (
     <Messages namespaces={["account"]}>

@@ -1,10 +1,8 @@
-// The user's theme and language, and the household currencies and timezones the settings form offers.
+// The theme cookie, and the household currencies and timezones the settings form offers.
+// Saving a theme or language to the account is in lib/services/users.ts.
 import "server-only";
-import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
-import { db } from "@/db";
-import { THEMES, userPreference, type Theme } from "@/db/schema";
-import type { Locale } from "@/i18n/config";
+import { THEMES, type Theme } from "@/db/schema";
 
 export { THEMES };
 export type { Theme };
@@ -22,25 +20,6 @@ export async function currentTheme(): Promise<Theme> {
 /** Remembers the theme in this browser. Only callable from Server Actions. */
 export async function rememberTheme(theme: Theme) {
   (await cookies()).set(THEME_COOKIE, theme, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
-}
-
-export async function savedTheme(userId: string) {
-  const [row] = await db.select({ theme: userPreference.theme }).from(userPreference).where(eq(userPreference.userId, userId));
-  return row?.theme ?? null;
-}
-
-export async function saveTheme(userId: string, theme: Theme) {
-  await db.insert(userPreference).values({ userId, theme }).onConflictDoUpdate({ target: userPreference.userId, set: { theme } });
-}
-
-/** The language the user chose ("en", "el"), or null if they never did. */
-export async function savedLocale(userId: string) {
-  const [row] = await db.select({ locale: userPreference.locale }).from(userPreference).where(eq(userPreference.userId, userId));
-  return row?.locale ?? null;
-}
-
-export async function saveLocale(userId: string, locale: Locale | null) {
-  await db.insert(userPreference).values({ userId, locale }).onConflictDoUpdate({ target: userPreference.userId, set: { locale } });
 }
 
 /** Currencies offered for a household (ISO 4217); amounts are always shown in this one currency. */

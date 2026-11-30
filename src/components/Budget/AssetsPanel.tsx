@@ -9,7 +9,7 @@ import TextField, { FormError, FormSuccess, InlineMessage, SelectField } from "@
 import { useTranslations } from "@/i18n/client";
 import { addAssetAction, deleteAssetAction, updateAssetValueAction } from "@/lib/actions/budget";
 import { ASSET_KINDS } from "@/lib/calculations";
-import type { listAssets } from "@/lib/finance";
+import type { listAssets } from "@/lib/services/assets";
 
 /** An asset as the Finances page passes it: a row from listAssets plus its formatted value. */
 export type AssetListItem = Awaited<ReturnType<typeof listAssets>>[number] & { valueLabel: string };

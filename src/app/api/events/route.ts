@@ -2,19 +2,9 @@
 // The browser keeps this open (EventSource reconnects by itself) and refreshes what it shows when
 // something changes. Events are only names and short messages: the data itself is always loaded
 // through the normal, permission-checked pages.
-import { and, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { householdMember } from "@/db/schema";
 import { getMembership, getSession } from "@/lib/dal";
 import { subscribe, type LiveKind, type LiveMessage } from "@/lib/live";
-
-async function stillMember(householdId: string, userId: string) {
-  const [row] = await db
-    .select({ id: householdMember.id })
-    .from(householdMember)
-    .where(and(eq(householdMember.householdId, householdId), eq(householdMember.userId, userId)));
-  return Boolean(row);
-}
+import { isHouseholdMember } from "@/lib/services/households";
 
 const HEARTBEAT_MS = 25_000; // keeps proxies from closing an idle connection
 
@@ -56,7 +46,7 @@ export async function GET(request: Request) {
   unsubscribe = await subscribe(membership.householdId, async event => {
     if (event.userIds && !event.userIds.includes(userId)) return;
     // Someone removed from the household stops hearing about it straight away.
-    if (event.kind === "members" && !(await stillMember(membership.householdId, userId))) {
+    if (event.kind === "members" && !(await isHouseholdMember(membership.householdId, userId))) {
       sendChange({ kind: "members", mine: false, message: null });
       close();
       return;

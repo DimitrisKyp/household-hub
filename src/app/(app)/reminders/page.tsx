@@ -10,9 +10,10 @@ import { formatDay, formatMoney, todayIn } from "@/lib/format";
 import type { TaskKind } from "@/db/schema";
 import type { Translator } from "@/i18n/translate";
 import { isOneOf } from "@/lib/forms";
-import { can } from "@/lib/permissions";
-import { listAssignableMembers, listBillReminders, listTasks } from "@/lib/reminder-data";
+import { can } from "@/lib/policy";
 import { reminderBadge, TASK_KINDS } from "@/lib/reminders";
+import { listAssignableMembers } from "@/lib/services/members";
+import { listBillReminders, listTasks } from "@/lib/services/reminders";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [t, common] = await Promise.all([getTranslations("reminders"), getTranslations("common")]);
@@ -51,16 +52,17 @@ export default async function RemindersPage({ searchParams }: PageProps<"/remind
   const { kind } = await searchParams;
   const filter = isOneOf(TASK_KINDS, kind) ? kind : null;
   const showBills = !filter || filter === "bills";
-  const { householdId, role, currency, timezone } = await requireHousehold();
-  const canEdit = can(role, "finance:write");
+  const ctx = await requireHousehold();
+  const { currency, timezone } = ctx;
+  const canEdit = can(ctx.subject, "task.manage");
   const today = todayIn(timezone);
   const [locale, t, budget] = await Promise.all([getLocale(), getTranslations("reminders"), getTranslations("budget")]);
   const day = (date: string) => formatDay(date, locale);
 
   const [bills, tasks, members] = await Promise.all([
-    listBillReminders(householdId, today),
-    listTasks(householdId, today),
-    canEdit ? listAssignableMembers(householdId) : [],
+    listBillReminders(ctx, today),
+    listTasks(ctx, today),
+    canEdit ? listAssignableMembers(ctx) : [],
   ]);
 
   // Labels are built here, in the household's currency and the reader's language.

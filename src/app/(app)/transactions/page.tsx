@@ -6,10 +6,11 @@ import TransactionsTable from "@/components/Transactions/TransactionsTable";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
-import { listCategories, searchExpenses, TRANSACTIONS_PAGE_SIZE } from "@/lib/finance";
 import { formatDay, formatMoney, todayIn } from "@/lib/format";
-import { listMembers } from "@/lib/invites";
-import { can } from "@/lib/permissions";
+import { can } from "@/lib/policy";
+import { listCategories } from "@/lib/services/categories";
+import { searchExpenses, TRANSACTIONS_PAGE_SIZE } from "@/lib/services/expenses";
+import { listMembers } from "@/lib/services/members";
 import { datePresets, parseTransactionFilters } from "@/lib/transaction-filters";
 import { buttonClasses } from "@/components/ui/Button";
 
@@ -19,17 +20,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TransactionsPage({ searchParams }: PageProps<"/transactions">) {
-  const { householdId, role, currency, timezone } = await requireHousehold();
-  const canEdit = can(role, "finance:write");
+  const ctx = await requireHousehold();
+  const { currency, timezone } = ctx;
+  const canEdit = can(ctx.subject, "expense.delete");
   const today = todayIn(timezone);
   const filters = parseTransactionFilters(await searchParams, { today });
   const [locale, t] = await Promise.all([getLocale(), getTranslations("transactions")]);
   const day = (isoDate: string) => formatDay(isoDate, locale);
 
   const [result, categories, members] = await Promise.all([
-    searchExpenses(householdId, filters),
-    listCategories(householdId, { includeArchived: true }),
-    listMembers(householdId),
+    searchExpenses(ctx, filters),
+    listCategories(ctx, { includeArchived: true }),
+    listMembers(ctx),
   ]);
   const pageCount = Math.max(1, Math.ceil(result.count / TRANSACTIONS_PAGE_SIZE));
 

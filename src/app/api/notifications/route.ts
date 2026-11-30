@@ -2,23 +2,23 @@
 // Each one in the reader's language, with its time in the household's timezone.
 import { dateLocale } from "@/i18n/config";
 import { getLocale } from "@/i18n/server";
-import { getMembership, getSession } from "@/lib/dal";
+import { getHouseholdContext, getSession } from "@/lib/dal";
 import { renderNotification } from "@/lib/notification-messages";
-import { listNotifications } from "@/lib/notifications";
+import { listNotifications } from "@/lib/services/notifications";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET() {
   const session = await getSession();
   if (!session) return Response.json({ unread: 0, items: [] }, { status: 401 });
-  const membership = await getMembership(session.user.id);
-  if (!membership) return Response.json({ unread: 0, items: [] }, { headers: NO_STORE });
+  const ctx = await getHouseholdContext();
+  if (!ctx) return Response.json({ unread: 0, items: [] }, { headers: NO_STORE });
 
-  const [rows, locale] = await Promise.all([listNotifications(session.user.id, membership.householdId), getLocale()]);
+  const [rows, locale] = await Promise.all([listNotifications(ctx), getLocale()]);
 
   // The year only when it isn't this year.
   const intlLocale = dateLocale(locale);
-  const { timezone } = membership;
+  const { timezone } = ctx;
   const yearOf = (date: Date) => new Intl.DateTimeFormat(intlLocale, { year: "numeric", timeZone: timezone }).format(date);
   const thisYear = yearOf(new Date());
   const whenLabel = (date: Date) =>

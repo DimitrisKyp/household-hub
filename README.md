@@ -6,16 +6,25 @@ people you live with. Built with [Next.js](https://nextjs.org), PostgreSQL and
 
 ## How the code is organised
 
-- **Server pages are the containers.** Each `src/app/(app)/*/page.tsx` checks access through the Data
-  Access Layer (`src/lib/dal.ts`), loads data with the queries in `src/lib/finance.ts` and friends, and
-  turns it into ready-to-show labels (money, dates) with the pure functions in `src/lib`.
+- **Server pages are the containers.** Each `src/app/(app)/*/page.tsx` gets the signed-in user's
+  household context from the Data Access Layer (`src/lib/dal.ts`), loads data through the services in
+  `src/lib/services`, and turns it into ready-to-show labels (money, dates) with the pure functions in `src/lib`.
+- **The policy** (`src/lib/policy.ts`) is the single source of truth for who may do what. It is
+  attribute-based: a rule looks at the user (role, household), the resource (whose notification, which
+  member, which role an invite gives) and the environment. Pages use `can()` only to decide which
+  buttons to show; the services enforce the same rules.
+- **Services** (`src/lib/services`) are the only code that reads or changes the database (ESLint
+  enforces it). Each function authorizes with the policy, validates its input with a Zod schema
+  (`src/lib/validation.ts`), runs the queries scoped to the household, and handles side effects
+  (refreshing pages, live updates, notifications). They return translation keys, never text.
 - **Presentational components** in `src/components` receive those labels as props and only render
   (e.g. `RecentExpenses`, `NotificationList`, `ToastStack`, the charts).
 - **Client containers** hold browser state and wire it to presentational parts: e.g.
   `ExpenseTrackerPanel` (form + optimistic list), `LiveUpdates` (live connection + messages), `SideNav`.
 - **Custom hooks** in `src/hooks` keep that logic reusable and testable on its own:
   `useLiveUpdates`, `useUnreadCount`, `usePendingExpenses` (optimistic UI), `useDismiss`.
-- **Server Actions** in `src/lib/actions` change data; each one checks permissions itself.
+- **Server Actions** in `src/lib/actions` are thin adapters: they read the form, call a service, and
+  translate its result into what the form shows (`src/lib/action-state.ts`).
 
 ## Languages
 

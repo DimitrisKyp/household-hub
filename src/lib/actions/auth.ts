@@ -3,22 +3,20 @@
 // Server Actions for account forms. Each returns { errors, error, values } for the form to show,
 // or redirects on success. Never trust input here: these are public endpoints.
 import { APIError } from "better-auth";
-import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { db } from "@/db";
-import { user as userTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { getMembership, requireUser } from "@/lib/dal";
 import { EMAIL_COOLDOWN_MS, EMAIL_PATTERN, field, passwordField, type FormState } from "@/lib/forms";
-import { createHouseholdWithOwner } from "@/lib/households";
+import { createHouseholdWithOwner } from "@/lib/services/households";
 import { translatedPasswordErrors } from "@/lib/password-errors";
 import { checkEmailPath, safeRedirectPath, verificationCallbackPath } from "@/lib/redirects";
 import { clientIp } from "@/lib/request";
 import { blockedFor, clearAttempts, countAttempt, isTooSoon, LIMITS, tooManyMessage, withMinimumDuration } from "@/lib/throttle";
 import { getLocale, getTranslations, rememberLocale } from "@/i18n/server";
 import type { Translator } from "@/i18n/translate";
-import { rememberTheme, saveLocale, savedLocale, savedTheme } from "@/lib/preferences";
+import { rememberTheme } from "@/lib/preferences";
+import { saveLocale, savedLocale, savedTheme, userExists } from "@/lib/services/users";
 
 const MAX_NAME_LENGTH = 100;
 
@@ -71,8 +69,8 @@ export async function signUpAction(_previousState: SignUpState, formData: FormDa
   }
 
   // Only a real, newly created user gets a household (the fake one isn't in the database).
-  const [created] = await db.select({ id: userTable.id }).from(userTable).where(eq(userTable.id, result.user.id));
-  if (created) {
+  if (await userExists(result.user.id)) {
+    const created = result.user;
     try {
       await createHouseholdWithOwner({ userId: created.id, name: values.householdName });
     } catch (error) {

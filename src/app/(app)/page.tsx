@@ -7,29 +7,33 @@ import HeroSection from "@/components/Dashboard/HeroSection";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
-import { categorySpending, goalView, listCategories, listGoals, monthSummary } from "@/lib/finance";
+import { categorySpending, goalView } from "@/lib/calculations";
 import { expenseName, formatDay, formatMoney, formatMonth, NO_EXPENSE_TITLE, todayIn } from "@/lib/format";
-import { listMembers } from "@/lib/invites";
-import { can } from "@/lib/permissions";
-import { upcomingReminders } from "@/lib/reminder-data";
+import { can } from "@/lib/policy";
 import { reminderBadge } from "@/lib/reminders";
+import { listCategories } from "@/lib/services/categories";
+import { listGoals } from "@/lib/services/goals";
+import { listMembers } from "@/lib/services/members";
+import { monthSummary } from "@/lib/services/recurring";
+import { upcomingReminders } from "@/lib/services/reminders";
 
 const DASHBOARD_GOALS = 4;
 
 export default async function DashboardPage() {
-  const { user, householdId, role, currency, timezone } = await requireHousehold();
-  const canEdit = can(role, "finance:write");
+  const ctx = await requireHousehold();
+  const { user, subject, currency, timezone } = ctx;
+  const canEdit = can(subject, "expense.create");
   const locale = await getLocale();
   const money = (amount: number) => formatMoney(amount, currency, locale);
   const today = todayIn(timezone);
 
   // This month's numbers are shared with the top bar (see the layout), which shows what's left.
   const [{ month, recurring, expenses, totals, spent, net }, categories, goals, members, reminders, remindersT] = await Promise.all([
-    monthSummary(householdId, timezone),
-    listCategories(householdId),
-    listGoals(householdId),
-    canEdit ? listMembers(householdId) : [],
-    upcomingReminders(householdId, today),
+    monthSummary(ctx),
+    listCategories(ctx),
+    listGoals(ctx),
+    canEdit ? listMembers(ctx) : [],
+    upcomingReminders(ctx, today),
     getTranslations("reminders"),
   ]);
   const savingsRate = totals.income ? Math.max(0, Math.round((net / totals.income) * 100)) : 0;

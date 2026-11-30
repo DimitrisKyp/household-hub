@@ -4,11 +4,11 @@ import { useActionState, useOptimistic } from "react";
 import TextField, { FormError, FormSuccess } from "@/components/ui/Field";
 import { inviteMemberAction, resendInviteAction, revokeInviteAction, type InviteFormState } from "@/lib/actions/members";
 import { EMAIL_PATTERN, field, isOneOf } from "@/lib/forms";
-import type { listOpenInvites } from "@/lib/invites";
+import type { listOpenInvites } from "@/lib/services/members";
 import { useTranslations } from "@/i18n/client";
 import { buttonClasses } from "@/components/ui/Button";
 
-// Roles an invitation can give (the owner is never invited). lib/invites has the same list, but it's
+// Roles an invitation can give (the owner is never invited). lib/services/invites has the same list, but it's
 // server-only, so a Client Component can't import its values (only its types).
 const INVITABLE = ["editor", "viewer"] as const;
 

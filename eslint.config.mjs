@@ -40,6 +40,27 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-unused-vars": "warn",
     },
   },
+  // The services layer is the only way to the database: services check the policy (lib/policy.ts)
+  // before every read and change, so code that imported the database client directly could skip it.
+  // Table definitions and row types (@/db/schema) may be imported anywhere.
+  {
+    files: ["src/**/*.{ts,tsx,mts}"],
+    ignores: [
+      "src/db/**",
+      "src/lib/services/**",
+      // Infrastructure, not features: Better Auth's database adapter, and the LISTEN/NOTIFY connection.
+      "src/lib/auth.ts",
+      "src/lib/live.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [{ name: "@/db", message: "Use a service in src/lib/services: they check the policy before touching the database." }],
+        },
+      ],
+    },
+  },
   // Browser tests: Playwright fixtures call `use()`, which isn't a React hook, and test steps
   // (database setup, visiting pages one by one) are meant to run in order.
   {

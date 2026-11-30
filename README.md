@@ -6,16 +6,25 @@ people you live with. Built with [Next.js](https://nextjs.org), PostgreSQL and
 
 ## How the code is organised
 
-- **Server pages are the containers.** Each `src/app/(app)/*/page.js` checks access through the Data
-  Access Layer (`src/lib/dal.js`), loads data with the queries in `src/lib/finance.js` and friends, and
-  turns it into ready-to-show labels (money, dates) with the pure functions in `src/lib`.
+- **Server pages are the containers.** Each `src/app/(app)/*/page.tsx` gets the signed-in user's
+  household context from the Data Access Layer (`src/lib/dal.ts`), loads data through the services in
+  `src/lib/services`, and turns it into ready-to-show labels (money, dates) with the pure functions in `src/lib`.
+- **The policy** (`src/lib/policy.ts`) is the single source of truth for who may do what. It is
+  attribute-based: a rule looks at the user (role, household), the resource (whose notification, which
+  member, which role an invite gives) and the environment. Pages use `can()` only to decide which
+  buttons to show; the services enforce the same rules.
+- **Services** (`src/lib/services`) are the only code that reads or changes the database (ESLint
+  enforces it). Each function authorizes with the policy, validates its input with a Zod schema
+  (`src/lib/validation.ts`), runs the queries scoped to the household, and handles side effects
+  (refreshing pages, live updates, notifications). They return translation keys, never text.
 - **Presentational components** in `src/components` receive those labels as props and only render
   (e.g. `RecentExpenses`, `NotificationList`, `ToastStack`, the charts).
 - **Client containers** hold browser state and wire it to presentational parts: e.g.
   `ExpenseTrackerPanel` (form + optimistic list), `LiveUpdates` (live connection + messages), `SideNav`.
 - **Custom hooks** in `src/hooks` keep that logic reusable and testable on its own:
   `useLiveUpdates`, `useUnreadCount`, `usePendingExpenses` (optimistic UI), `useDismiss`.
-- **Server Actions** in `src/lib/actions` change data; each one checks permissions itself.
+- **Server Actions** in `src/lib/actions` are thin adapters: they read the form, call a service, and
+  translate its result into what the form shows (`src/lib/action-state.ts`).
 
 ## Languages
 
@@ -26,18 +35,18 @@ the sign-in pages have a language switch.
 - **Messages** are in `src/i18n/messages/<language>/<area>.json`, one file per area of the app. Every
   message must exist in both languages with the same `{placeholders}`: a unit test checks this.
 - **Server Components and Server Actions** translate with `const t = await getTranslations("budget")`
-  (`src/i18n/server.js`). **Client Components** use `useTranslations("budget")` and `useLocale()`
-  (`src/i18n/client.jsx`).
+  (`src/i18n/server.ts`). **Client Components** use `useTranslations("budget")` and `useLocale()`
+  (`src/i18n/client.tsx`).
 - **A page sends the browser only the messages its Client Components need**: wrap it in
-  `<Messages namespaces={["budget"]}>` (`src/i18n/MessagesProvider.jsx`). The root layout already
+  `<Messages namespaces={["budget"]}>` (`src/i18n/MessagesProvider.tsx`). The root layout already
   provides `common` and `errors`. A missing message shows as `budget.someKey` on the page.
 - **Amounts and dates** follow the language: pass the locale to `formatMoney`, `formatDay` and
   `formatMonth` (`1.250,50 €` and `18 Νοε 2026` in Greek).
 - **Notifications and live messages** store their values, not finished sentences, so each person
   reads them in their own language.
-- **Adding a language:** add it to `LOCALES` in `src/i18n/config.js` (with its date and number
+- **Adding a language:** add it to `LOCALES` in `src/i18n/config.ts` (with its date and number
   locales), copy `messages/en` to `messages/<language>`, translate, and add the files to
-  `messages/index.js` and to the check constraint on `user_preference.locale`.
+  `messages/index.ts` and to the check constraint on `user_preference.locale`.
 
 ## Requirements
 
@@ -87,6 +96,10 @@ added aren't confirmed yet. Sign in once, and a fresh link appears in the termin
 
 - **Forgot your password?** Use the link on the sign-in page. The reset link (in the terminal
   locally) works once, for 1 hour, and signs you out on every device.
+- **Signing other devices out takes up to 5 minutes.** The session is cached in a signed cookie
+  (`cookieCache` in `src/lib/auth.ts`) so most requests skip the session lookups. A device already
+  signed in keeps that copy until it expires. Access to the household is checked against the database
+  on every request, so removing a member or changing their role applies immediately.
 - **Change your password** on the **Account** page (side menu, or click your name).
 - **Invite household members** on the **Members** page (owner only). They get an email link
   (7 days, single use), choose their own password and join as **Editor** or **Viewer**.
@@ -229,7 +242,7 @@ Close it with Ctrl+C (or close VS Code), and the site shows "Currently offline".
   address in `BETTER_AUTH_URL`. For everyday development keep using `npm run dev` and localhost.
 - **If the forwarded address changes** (VS Code gives a new one), update `TUNNEL_URL` in the Worker.
 - **How the Worker spots the app**: every app response carries the header `x-household-app`
-  (`next.config.mjs`). Anything else (no answer, or the tunnel's own error page) means offline.
+  (`next.config.mts`). Anything else (no answer, or the tunnel's own error page) means offline.
 - The tunnel address itself is public too, but hard to guess, and every page still needs a sign-in.
 - **Moving to a real server later**: delete the Worker's custom domains (or the Worker), point
   `nestestia.com` at the server, and delete `.env.production.local`.
@@ -282,7 +295,7 @@ The "Markets & news" panel uses public services that need no API key: ECB exchan
 [Frankfurter](https://frankfurter.dev) and the BBC News Business RSS feed. Answers are cached on the
 server for 15 minutes (`MARKET_CACHE_SECONDS`); if a refresh fails, the last good copy is shown and
 marked as not up to date. To use other sources, set `RATES_API_URL`, `NEWS_FEED_URL` and
-`NEWS_SOURCE_NAME`. The browser tests use a local stand-in (`e2e/market-stub.mjs`) instead.
+`NEWS_SOURCE_NAME`. The browser tests use a local stand-in (`e2e/market-stub.mts`) instead.
 
 On a network that inspects HTTPS with its own certificate (common on company networks), Node.js
 rejects the connection and the panel says it couldn't load. Node has to be told to trust Windows'
@@ -321,7 +334,7 @@ npm run db:start      # if it isn't running
 npm run db:init-test  # once: creates the test database and adds TEST_DATABASE_URL to .env.local
 ```
 
-- Tests live in `e2e/`. Each file starts from a fresh test household (`e2e/helpers/db.mjs`).
+- Tests live in `e2e/`. Each file starts from a fresh test household (`e2e/helpers/db.ts`).
 - Locally they run in Microsoft Edge. To use Playwright's own Chromium instead, run
   `npx playwright install chromium` and set `E2E_BROWSER_CHANNEL=chromium`.
 - After a failure, `npx playwright show-report` opens the report with screenshots and a

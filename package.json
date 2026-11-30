@@ -26,7 +26,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "analyze": "next experimental-analyze"
+    "analyze": "next experimental-analyze",
+    "db:explain": "node scripts/explain.mts"
   },
   "dependencies": {
     "@next/env": "^16.4.6",

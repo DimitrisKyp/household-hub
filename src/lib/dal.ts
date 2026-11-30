@@ -26,24 +26,23 @@ export const requireUser = cache(async () => {
  */
 export const getMembership = cache((userId: string) => findMembership(userId));
 
-/** User + household + role, and the same as a policy subject. */
-async function householdContext<User extends { id: string }>(user: User) {
+/**
+ * User + household + role (+ the same as a policy subject), or null if they belong to no household.
+ * Route Handlers call this with the user from their own getSession(): React cache() only removes
+ * repeated calls while rendering Server Components, so in a Route Handler every getSession() is
+ * another two queries (session, then user). Seen in the query log (DB_LOG_QUERIES=1).
+ */
+export async function householdContextFor<User extends { id: string }>(user: User) {
   const membership = await getMembership(user.id);
   if (!membership) return null;
   const subject: Subject = { userId: user.id, householdId: membership.householdId, role: membership.role };
   return { user, ...membership, subject };
 }
 
-/** The signed-in user's household context, or null (not signed in, or no household). For Route Handlers. */
-export const getHouseholdContext = cache(async () => {
-  const session = await getSession();
-  return session ? householdContext(session.user) : null;
-});
-
 /** User + household + role (+ policy subject), or redirect (to sign-in, or to onboarding if they have no household). */
 export const requireHousehold = cache(async () => {
   const user = await requireUser();
-  const context = await householdContext(user);
+  const context = await householdContextFor(user);
   if (!context) redirect("/onboarding");
   return context;
 });

@@ -169,6 +169,11 @@ export const expense = pgTable(
     // Monthly reports filter on (household, date range), e.g. spent_on >= '2026-11-01'.
     index("expense_household_spent_on_idx").on(t.householdId, t.spentOn),
     index("expense_category_idx").on(t.categoryId),
+    // Deleting a user sets these to null (ON DELETE SET NULL), which has to find every row pointing at
+    // them. PostgreSQL doesn't index foreign key columns by itself: without these, that's a full scan
+    // of the biggest table per column (about 1 s at 2 million rows, see `npm run db:explain`).
+    index("expense_paid_by_user_idx").on(t.paidByUserId),
+    index("expense_created_by_user_idx").on(t.createdByUserId),
   ],
 );
 
@@ -318,7 +323,12 @@ export const notification = pgTable(
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  t => [uniqueIndex("notification_user_dedupe_uq").on(t.userId, t.dedupeKey), index("notification_user_unread_idx").on(t.userId, t.readAt)],
+  t => [
+    uniqueIndex("notification_user_dedupe_uq").on(t.userId, t.dedupeKey),
+    index("notification_user_unread_idx").on(t.userId, t.readAt),
+    // For deleting a household (ON DELETE CASCADE): the second-biggest table, and the fastest growing.
+    index("notification_household_idx").on(t.householdId),
+  ],
 );
 
 // ── Row types ────────────────────────────────────────────────────────────────

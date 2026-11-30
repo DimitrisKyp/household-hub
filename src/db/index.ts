@@ -18,7 +18,18 @@ if (process.env.NODE_ENV !== "production") {
   globalForDb.__dbPool = pool;
 }
 
-export const db = drizzle(pool, { schema });
+// DB_LOG_QUERIES=1 (development only) prints every SQL statement Drizzle sends, with its parameters,
+// to the `npm run dev` terminal: the way to see what the query builder really produces, and to copy a
+// query into EXPLAIN ANALYZE (scripts/explain.mts). Never in production: parameters are user data.
+const logQueries = process.env.DB_LOG_QUERIES === "1" && process.env.NODE_ENV !== "production";
+
+const queryLogger = {
+  logQuery(query: string, params: unknown[]) {
+    console.log(`\x1b[36m[sql]\x1b[0m ${query}${params.length ? `\n      \x1b[2mparams: ${JSON.stringify(params)}\x1b[0m` : ""}`);
+  },
+};
+
+export const db = drizzle(pool, { schema, logger: logQueries ? queryLogger : false });
 
 export type Database = typeof db;
 /** The `tx` handed to db.transaction(async tx => ...). */

@@ -55,7 +55,6 @@ Practise each one on this app, so it ends up in the code, not only in notes.
 
 For the move to a real server later (VPS + Coolify + own domain).
 
-
 ### Must do before going live
 
 - [ ] **On the real server, set `SMTP_URL` and `EMAIL_FROM` in Coolify** (port 465 is fine there).

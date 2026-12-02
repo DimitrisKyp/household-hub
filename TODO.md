@@ -1,11 +1,60 @@
 # Household Hub TODO
 
-## Deployment checklist
+## Live site
 
-Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel + Supabase"). The
-items below are for the move to a real server later (VPS + Coolify + own domain).
+Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel + Supabase").
 
 - [ ] Make the first backup (README, "Backups"), then one now and then: free Supabase has none.
+- [ ] **Apply migration `0007_task_due_required` to the production database** before (or with)
+      the deploy of the reminders calendar. It gives old undated tasks today's date, then makes
+      the due date required; the new code expects every task to have one.
+
+## Features
+
+- [ ] **Reminder emails aren't arriving.** The sending code is in place (`/api/cron/reminders` →
+      `src/lib/email.ts`); check where delivery stops:
+  - [ ] `CRON_SECRET` is set for the Production environment in Vercel, and the cron log shows
+        `reminders_sent`.
+  - [ ] Call it by hand: `curl -H "Authorization: Bearer <CRON_SECRET>" https://nestestia.com/api/cron/reminders`.
+  - [ ] The sending domain is verified in Resend; check the spam folder.
+  - [ ] Remember: an email goes out once, in the remind window or on the due date, and only for
+        bills with "Set a reminder" on.
+- [ ] **Import / export a household's data**: a backup users can download, and a way to move it
+      to another account.
+
+## Learning goals
+
+Practise each one on this app, so it ends up in the code, not only in notes.
+
+### Security
+
+- [ ] **Authentication:** sessions vs tokens, cookies, CSRF / XSS, password handling, OAuth, and
+      the common pitfalls.
+- [ ] **Permissions with ABAC:** model policies from user, resource and environment attributes,
+      and enforce them on the server, not only in the UI.
+
+### Frontend quality
+
+- [ ] **Performance:** measure and fix Core Web Vitals (LCP, INP, CLS); profile React re-renders
+      and know when and how to fix them.
+- [ ] **Accessibility:** audit against WCAG, test with a screen reader, write accessible
+      components by default.
+- [ ] **Complex state:** choose the right kind (local, context, server, URL, store) and keep it
+      predictable.
+
+### AI features
+
+- [ ] **Add a real LLM feature**, e.g. categorize spending, summarize the month and flag anything
+      unusual, import / export reports, or scan receipts.
+- [ ] **Learn the hard parts:** streaming responses into the UI, tool calling, structured output,
+      error states and loading UX, cost control, and a small evaluation set to check quality.
+- [ ] **AI interfaces** (a frontend developer's edge): chat, streaming, optimistic updates, and
+      showing uncertainty.
+
+## Before moving to a real server
+
+For the move to a real server later (VPS + Coolify + own domain).
+
 
 ### Must do before going live
 

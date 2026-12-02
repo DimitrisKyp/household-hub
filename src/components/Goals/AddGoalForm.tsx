@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import TextField, { FormError, FormSuccess } from "@/components/ui/Field";
 import { useTranslations } from "@/i18n/client";
 import { addGoalAction } from "@/lib/actions/goals";
-import { buttonClasses } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 
 /** minDate: the earliest target date allowed ("YYYY-MM-DD"), usually today. */
 export default function AddGoalForm({ minDate }: { minDate: string }) {
@@ -67,13 +67,9 @@ export default function AddGoalForm({ minDate }: { minDate: string }) {
         defaultValue={values.startingAmount}
         error={state.errors?.startingAmount}
       />
-      <button
-        type="submit"
-        disabled={pending}
-        className={buttonClasses({ variant: "primary", size: "md", className: "self-start md:mt-6" })}
-      >
+      <Button type="submit" pending={pending} className="self-start md:mt-6">
         {pending ? t("form.adding") : t("form.add")}
-      </button>
+      </Button>
     </form>
   );
 }

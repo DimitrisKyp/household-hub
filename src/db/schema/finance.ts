@@ -214,7 +214,7 @@ export const recurringItem = pgTable(
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
 
-// Things to do for the house ("renew the car insurance"), optionally by a date and for one member.
+// Things to do for the house ("renew the car insurance"), by a date and optionally for one member.
 // A repeating task isn't finished when it's done: its due date moves on to the next one.
 export const task = pgTable(
   "task",
@@ -225,9 +225,9 @@ export const task = pgTable(
     kind: taskKind("kind").notNull().default("other"),
     // Set = a bill to pay (shown with its amount, "Paid" instead of "Done"); null = just a reminder.
     amount: money("amount"),
-    // null = whenever; no reminder is sent.
-    dueOn: date("due_on"),
-    // Needs a due date. Done moves due_on on by this much (lib/reminders.ts, occurrence).
+    // Always set: every task has a date, so every task gets its reminder (and a place on the calendar).
+    dueOn: date("due_on").notNull(),
+    // Done moves due_on on by this much (lib/reminders.ts, occurrence).
     repeat: taskRepeat("repeat"),
     remindDaysBefore: integer("remind_days_before").notNull().default(1),
     // Who should do it; null = anyone (owner and editors get the reminder).
@@ -240,7 +240,6 @@ export const task = pgTable(
   t => [
     check("task_remind_days_chk", sql`${t.remindDaysBefore} between 0 and 30`),
     check("task_amount_chk", sql`${t.amount} is null or ${t.amount} > 0`),
-    check("task_repeat_chk", sql`${t.repeat} is null or ${t.dueOn} is not null`),
     index("task_household_open_idx").on(t.householdId, t.doneAt),
   ],
 );

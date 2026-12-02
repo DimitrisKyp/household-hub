@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Button from "@/components/ui/Button";
 import { changeMemberRoleAction, removeMemberAction } from "@/lib/actions/members";
 import type { FormState } from "@/lib/forms";
 import type { listMembers } from "@/lib/services/members";
@@ -69,14 +70,15 @@ function MemberRow({ member, canManage, isYou, removeAction, removePending }: Me
                 <option value="editor">{common("roles.editor")}</option>
                 <option value="viewer">{common("roles.viewer")}</option>
               </select>
-              <button
+              <Button
                 type="submit"
-                disabled={rolePending}
+                pending={rolePending}
                 aria-label={t("list.saveRoleFor", { name: member.name })}
-                className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-cyan-400/50 hover:text-white disabled:opacity-60"
+                variant="secondary"
+                size="xs"
               >
-                {rolePending ? t("list.saving") : t("list.save")}
-              </button>
+                {t("list.save")}
+              </Button>
             </form>
             <form
               action={removeAction}
@@ -87,13 +89,15 @@ function MemberRow({ member, canManage, isYou, removeAction, removePending }: Me
               }}
             >
               <input type="hidden" name="memberId" value={member.memberId} />
-              <button
+              <Button
                 type="submit"
-                disabled={removePending}
-                className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-rose-400/50 hover:text-rose-200 disabled:opacity-60"
+                pending={removePending}
+                variant="secondary"
+                size="xs"
+                className="hover:border-rose-400/50 hover:text-rose-200"
               >
-                {removePending ? t("list.removing") : t("list.remove")}
-              </button>
+                {t("list.remove")}
+              </Button>
             </form>
           </div>
         ) : (

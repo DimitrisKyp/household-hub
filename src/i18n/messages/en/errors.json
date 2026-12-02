@@ -5,7 +5,6 @@
   "temporary": "It may be a temporary problem with the connection or the database. Try again, and if it keeps happening, come back later.",
   "reference": "Reference: {digest}",
   "tryAgain": "Try again",
-  "trying": "Trying…",
   "goToDashboard": "Go to dashboard",
   "notFound": {
     "metaTitle": "Page not found",

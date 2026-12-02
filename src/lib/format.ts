@@ -46,6 +46,12 @@ export function formatDay(isoDate: string, locale: string | null = DEFAULT_LOCAL
   );
 }
 
+/** "Mon" ("Δευ") for a "YYYY-MM-DD" date; style "long" gives "Monday". */
+export function formatWeekday(isoDate: string, locale: string | null = DEFAULT_LOCALE, style: "short" | "long" = "short") {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Intl.DateTimeFormat(dateLocale(locale), { weekday: style, timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
 /** "November 2026" ("Νοέμβριος 2026") for a "YYYY-MM-DD" date. */
 export function formatMonth(isoDate: string, locale: string | null = DEFAULT_LOCALE) {
   const [year, month] = isoDate.split("-").map(Number);

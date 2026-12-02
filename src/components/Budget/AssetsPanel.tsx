@@ -4,7 +4,7 @@
 // value can be updated or the item deleted. Values and the total arrive formatted from the server.
 import { useActionState } from "react";
 import Badge from "@/components/ui/Badge";
-import { buttonClasses } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import TextField, { FormError, FormSuccess, InlineMessage, SelectField } from "@/components/ui/Field";
 import { useTranslations } from "@/i18n/client";
 import { addAssetAction, deleteAssetAction, updateAssetValueAction } from "@/lib/actions/budget";
@@ -20,9 +20,6 @@ type AssetsPanelProps = {
   totalLabel: string;
   canEdit: boolean;
 };
-
-const smallButton =
-  "rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-slate-300 transition hover:text-white disabled:opacity-60";
 
 function AddAssetForm() {
   const [state, formAction, pending] = useActionState(addAssetAction, {});
@@ -67,9 +64,9 @@ function AddAssetForm() {
         defaultValue={values.value}
         error={state.errors?.value}
       />
-      <button type="submit" disabled={pending} className={buttonClasses({ variant: "primary", size: "md", className: "sm:mt-6" })}>
+      <Button type="submit" pending={pending} className="sm:mt-6">
         {pending ? t("assets.adding") : t("assets.add")}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -104,9 +101,9 @@ function AssetRow({ item, canEdit }: { item: AssetListItem; canEdit: boolean }) 
                 defaultValue={item.value}
                 className="w-28 rounded-lg border border-white/10 bg-slate-950/60 px-2 py-1.5 text-xs text-white outline-none focus:border-cyan-400"
               />
-              <button type="submit" disabled={valuePending} className={`${smallButton} hover:border-cyan-400/50`}>
-                {valuePending ? "…" : t("assets.save")}
-              </button>
+              <Button type="submit" pending={valuePending} variant="secondary" size="xs">
+                {t("assets.save")}
+              </Button>
             </form>
             <form
               action={deleteAction}
@@ -115,14 +112,16 @@ function AssetRow({ item, canEdit }: { item: AssetListItem; canEdit: boolean }) 
               }}
             >
               <input type="hidden" name="assetId" value={item.id} />
-              <button
+              <Button
                 type="submit"
-                disabled={deletePending}
+                pending={deletePending}
                 aria-label={t("assets.deleteFor", { name: item.name })}
-                className={`${smallButton} hover:border-rose-400/50 hover:text-rose-200`}
+                variant="secondary"
+                size="xs"
+                className="hover:border-rose-400/50 hover:text-rose-200"
               >
-                {deletePending ? "…" : t("assets.delete")}
-              </button>
+                {t("assets.delete")}
+              </Button>
             </form>
           </div>
         ) : null}

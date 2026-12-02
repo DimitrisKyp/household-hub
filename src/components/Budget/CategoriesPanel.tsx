@@ -6,7 +6,7 @@ import type { listCategories } from "@/lib/services/categories";
 import type { FormState } from "@/lib/forms";
 import TextField, { FormError, FormSuccess, InlineMessage } from "@/components/ui/Field";
 import { addCategoryAction, deleteCategoryAction, setCategoryArchivedAction, updateCategoryLimitAction } from "@/lib/actions/budget";
-import { buttonClasses } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import { useTranslations } from "@/i18n/client";
 
 type CategoryQueryRow = Awaited<ReturnType<typeof listCategories>>[number];
@@ -96,9 +96,9 @@ function CategoryRow({ item, canEdit }: { item: CategoryListItem; canEdit: boole
                 defaultValue={item.monthlyLimit ?? ""}
                 className="w-24 rounded-lg border border-white/10 bg-slate-950/60 px-2 py-1.5 text-xs text-white outline-none placeholder:text-slate-500 focus:border-cyan-400"
               />
-              <button type="submit" disabled={limitPending} className={`${smallButton} hover:border-cyan-400/50`}>
-                {limitPending ? "…" : t("categories.save")}
-              </button>
+              <Button type="submit" pending={limitPending} variant="secondary" size="xs">
+                {t("categories.save")}
+              </Button>
             </form>
             <ArchiveButton item={item} archive onResult={archiveAction} />
             <DeleteButton item={item} onResult={deleteAction} />
@@ -156,9 +156,9 @@ function AddCategoryForm() {
         defaultValue={state.values?.monthlyLimit}
         error={state.errors?.monthlyLimit}
       />
-      <button type="submit" disabled={pending} className={buttonClasses({ variant: "primary", size: "md", className: "md:mt-6" })}>
+      <Button type="submit" pending={pending} className="md:mt-6">
         {pending ? t("categories.adding") : t("categories.add")}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -42,7 +42,9 @@ test("owner adds tasks, finishes one and puts it back", async ({ page }) => {
   await page.click('button:has-text("Add task")');
   await expect(page.getByText('Added "Buy a new kettle".')).toBeVisible();
 
+  // The date starts on today: left as it is, the task is due today.
   await page.fill("#task-title", "Fix the shelf");
+  await expect(page.locator("#task-due")).toHaveValue(today());
   await page.click('button:has-text("Add task")');
   await expect(page.getByText('Added "Fix the shelf".')).toBeVisible();
 
@@ -50,7 +52,7 @@ test("owner adds tasks, finishes one and puts it back", async ({ page }) => {
   const kettle = tasks.getByRole("listitem").filter({ hasText: "Buy a new kettle" });
   await expect(kettle).toContainText("In 2 days");
   await expect(kettle).toContainText("Test Editor");
-  await expect(tasks.getByRole("listitem").filter({ hasText: "Fix the shelf" })).toContainText("Whenever");
+  await expect(tasks.getByRole("listitem").filter({ hasText: "Fix the shelf" })).toContainText("Due today");
 
   await page.getByRole("button", { name: "Mark Fix the shelf as done" }).click();
   await expect(page.getByText("Done recently")).toBeVisible();
@@ -144,12 +146,13 @@ test("tasks have a type to filter by, and a repeating one moves on to its next d
   await page.goto("/reminders");
   const tasks = page.getByRole("list", { name: "Reminders", exact: true });
 
-  // Repeating needs a first date.
+  // Every task needs a date.
   await page.fill("#task-title", "Renew car insurance");
   await page.selectOption("#task-kind", "vehicle");
   await page.selectOption("#task-repeat", "yearly");
+  await page.fill("#task-due", "");
   await page.click('button:has-text("Add task")');
-  await expect(page.getByText("Pick the first date for a task that repeats.")).toBeVisible();
+  await expect(page.getByText("Enter a valid date.")).toBeVisible();
   const due = plusDays(today(), 5);
   await page.fill("#task-due", due);
   await page.click('button:has-text("Add task")');
@@ -211,4 +214,51 @@ test("a reminder with an amount is a bill to pay", async ({ page }) => {
   await page.getByRole("button", { name: "Mark Pay the plumber as paid" }).click();
   await expect(list).not.toContainText("Pay the plumber");
   await expect(page.getByText("Done recently")).toBeVisible();
+});
+
+test("the calendar shows each month's reminders, repeats included, and keeps the filter", async ({ page }) => {
+  // A weekly task starting next month: on every week of that month, not in this one.
+  const nextMonthStart = (() => {
+    const [year, month] = today().split("-").map(Number);
+    return new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+  })();
+  await sql(`INSERT INTO task (household_id, title, kind, due_on, repeat) VALUES ($1, 'Water the plants', 'other', $2, 'weekly')`, [
+    ids.householdId,
+    nextMonthStart,
+  ]);
+
+  await page.goto("/reminders?kind=other");
+  await page.getByRole("navigation", { name: "View" }).getByRole("link", { name: "Calendar" }).click();
+  await expect(page).toHaveURL(/\/reminders\?kind=other&view=calendar$/);
+  const calendar = page.getByRole("table");
+  await expect(calendar).not.toContainText("Water the plants");
+
+  await page.getByRole("link", { name: "Next month" }).click();
+  await expect(page).toHaveURL(new RegExp(`month=${nextMonthStart.slice(0, 7)}`));
+  // Four or five Mondays-to-Sundays in a month: at least four weekly dates.
+  expect(await calendar.getByText("Water the plants").count()).toBeGreaterThanOrEqual(4);
+  // Still filtered: the recurring bills only show under All and Bills.
+  await expect(calendar).not.toContainText("Rent");
+
+  // A day shows two reminders; the rest open from "+N more", so every week stays one short row.
+  for (const title of ["Book the boiler service", "Return the library books"]) {
+    await sql(`INSERT INTO task (household_id, title, kind, due_on) VALUES ($1, $2, 'other', $3)`, [
+      ids.householdId,
+      title,
+      nextMonthStart,
+    ]);
+  }
+  await page.reload();
+  const more = calendar.getByText("+1 more");
+  await expect(more).toBeVisible();
+  const day = calendar.getByRole("cell").filter({ hasText: "+1 more" });
+  await expect(day.getByRole("listitem").filter({ visible: true })).toHaveCount(2);
+  await more.click();
+  await expect(day.getByRole("listitem").filter({ visible: true })).toHaveCount(3);
+
+  await page.getByRole("link", { name: "This month" }).click();
+  await expect(page).toHaveURL(/\/reminders\?kind=other&view=calendar$/);
+  await page.getByRole("navigation", { name: "View" }).getByRole("link", { name: "List" }).click();
+  await expect(page).toHaveURL(/\/reminders\?kind=other$/);
+  await expect(page.getByRole("list", { name: "Reminders", exact: true })).toContainText("Water the plants");
 });

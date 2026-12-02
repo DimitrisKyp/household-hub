@@ -7,7 +7,7 @@ import { useActionState } from "react";
 import type { MemberOption } from "@/components/Budget/RecurringItemsPanel";
 import { BillRow, type BillReminderItem, type DueBadge } from "@/components/Reminders/BillReminderList";
 import Badge from "@/components/ui/Badge";
-import { buttonClasses, SubmitButton } from "@/components/ui/Button";
+import Button, { SubmitButton } from "@/components/ui/Button";
 import TextField, { FormError, FormSuccess, InlineMessage, SelectField } from "@/components/ui/Field";
 import { useTranslations } from "@/i18n/client";
 import { addTaskAction, deleteTaskAction, setTaskDoneAction } from "@/lib/actions/reminders";
@@ -19,7 +19,7 @@ export type TaskReminderItem = {
   type: "task";
   id: string;
   title: string;
-  dueDate: string | null;
+  dueDate: string;
   kindLabel: string;
   amountLabel: string | null;
   badge: DueBadge;
@@ -46,7 +46,14 @@ type TaskPanelProps = {
   emptyText?: string;
 };
 
-export function AddTaskForm({ members, defaultKind = "other" }: { members: MemberOption[]; defaultKind?: TaskKind }) {
+type AddTaskFormProps = {
+  members: MemberOption[];
+  /** "YYYY-MM-DD" in the household's timezone: the date field starts on it. */
+  today: string;
+  defaultKind?: TaskKind;
+};
+
+export function AddTaskForm({ members, today, defaultKind = "other" }: AddTaskFormProps) {
   const [state, formAction, pending] = useActionState(addTaskAction, {});
   const values = state.values ?? {};
   const t = useTranslations("reminders");
@@ -113,8 +120,8 @@ export function AddTaskForm({ members, defaultKind = "other" }: { members: Membe
         name="dueOn"
         type="date"
         label={t("tasks.dueOn")}
-        hint={t("tasks.dueHint")}
-        defaultValue={values.dueOn}
+        required
+        defaultValue={values.dueOn ?? today}
         error={state.errors?.dueOn}
       />
       <SelectField
@@ -180,15 +187,16 @@ function OpenTask({ item, canEdit }: { item: TaskReminderItem; canEdit: boolean 
               <form action={doneAction}>
                 <input type="hidden" name="taskId" value={item.id} />
                 <input type="hidden" name="done" value="true" />
-                <input type="hidden" name="dueDate" value={item.dueDate ?? ""} />
-                <button
+                <input type="hidden" name="dueDate" value={item.dueDate} />
+                <Button
                   type="submit"
-                  disabled={donePending}
+                  pending={donePending}
                   aria-label={isBill ? t("bills.markPaidFor", { title: item.title }) : t("tasks.doneFor", { title: item.title })}
-                  className={buttonClasses({ variant: "success", size: "xs" })}
+                  variant="success"
+                  size="xs"
                 >
-                  {donePending ? "…" : isBill ? t("tasks.paid") : t("tasks.done")}
-                </button>
+                  {isBill ? t("tasks.paid") : t("tasks.done")}
+                </Button>
               </form>
               <form
                 action={deleteAction}
@@ -197,14 +205,16 @@ function OpenTask({ item, canEdit }: { item: TaskReminderItem; canEdit: boolean 
                 }}
               >
                 <input type="hidden" name="taskId" value={item.id} />
-                <button
+                <Button
                   type="submit"
-                  disabled={deletePending}
+                  pending={deletePending}
                   aria-label={t("tasks.deleteFor", { title: item.title })}
-                  className={buttonClasses({ variant: "secondary", size: "xs", className: "hover:border-rose-400/50 hover:text-rose-200" })}
+                  variant="secondary"
+                  size="xs"
+                  className="hover:border-rose-400/50 hover:text-rose-200"
                 >
-                  {deletePending ? "…" : t("tasks.delete")}
-                </button>
+                  {t("tasks.delete")}
+                </Button>
               </form>
             </div>
           ) : null}
@@ -230,14 +240,9 @@ function DoneTask({ item, canEdit }: { item: DoneTaskItem; canEdit: boolean }) {
         <form action={formAction} className="shrink-0">
           <input type="hidden" name="taskId" value={item.id} />
           <input type="hidden" name="done" value="false" />
-          <button
-            type="submit"
-            disabled={pending}
-            aria-label={t("tasks.reopenFor", { title: item.title })}
-            className={buttonClasses({ variant: "secondary", size: "xs" })}
-          >
-            {pending ? "…" : t("tasks.reopen")}
-          </button>
+          <Button type="submit" pending={pending} aria-label={t("tasks.reopenFor", { title: item.title })} variant="secondary" size="xs">
+            {t("tasks.reopen")}
+          </Button>
         </form>
       ) : null}
     </li>

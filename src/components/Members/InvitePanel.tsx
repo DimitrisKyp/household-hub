@@ -6,7 +6,7 @@ import { inviteMemberAction, resendInviteAction, revokeInviteAction, type Invite
 import { EMAIL_PATTERN, field, isOneOf } from "@/lib/forms";
 import type { listOpenInvites } from "@/lib/services/members";
 import { useTranslations } from "@/i18n/client";
-import { buttonClasses } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 
 // Roles an invitation can give (the owner is never invited). lib/services/invites has the same list, but it's
 // server-only, so a Client Component can't import its values (only its types).
@@ -65,9 +65,9 @@ function InviteForm({ onSubmitting }: { onSubmitting: (formData: FormData) => vo
         </select>
         {state.errors?.role ? <p className="mt-1 text-xs text-rose-300">{state.errors.role}</p> : null}
       </div>
-      <button type="submit" disabled={pending} className={buttonClasses({ variant: "primary", size: "md", block: true })}>
+      <Button type="submit" pending={pending} block>
         {pending ? t("invite.sending") : t("invite.send")}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -106,23 +106,21 @@ function PendingInvite({ invite }: { invite: InviteListItem }) {
         <div className="flex gap-2">
           <form action={resendAction}>
             <input type="hidden" name="inviteId" value={invite.id} />
-            <button
-              type="submit"
-              disabled={resendPending}
-              className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-cyan-400/50 hover:text-white disabled:opacity-60"
-            >
-              {resendPending ? t("invite.sending") : t("invite.resend")}
-            </button>
+            <Button type="submit" pending={resendPending} variant="secondary" size="xs">
+              {t("invite.resend")}
+            </Button>
           </form>
           <form action={revokeAction}>
             <input type="hidden" name="inviteId" value={invite.id} />
-            <button
+            <Button
               type="submit"
-              disabled={revokePending}
-              className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-rose-400/50 hover:text-rose-200 disabled:opacity-60"
+              pending={revokePending}
+              variant="secondary"
+              size="xs"
+              className="hover:border-rose-400/50 hover:text-rose-200"
             >
               {t("invite.cancel")}
-            </button>
+            </Button>
           </form>
         </div>
       </div>

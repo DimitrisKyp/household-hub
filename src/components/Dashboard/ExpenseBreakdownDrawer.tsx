@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import Modal from "@/components/ui/Modal";
+import PendingSignal from "@/components/ui/PendingSignal";
 import { InlineMessage } from "@/components/ui/Field";
 import type { ExpenseListItem } from "@/hooks/usePendingExpenses";
 import { deleteExpenseAction } from "@/lib/actions/expenses";
@@ -51,10 +52,12 @@ function TransactionRow({ item, canEdit }: { item: ExpenseListItem; canEdit: boo
               <button
                 type="submit"
                 disabled={pending}
+                aria-busy={pending || undefined}
                 aria-label={t("breakdown.deleteLabel", { title: item.title })}
-                className="rounded-lg border border-white/10 px-2 py-1 text-xs text-slate-400 transition hover:border-rose-400/50 hover:text-rose-200 disabled:opacity-60"
+                className={`rounded-lg border border-white/10 px-2 py-1 text-xs text-slate-400 transition hover:border-rose-400/50 hover:text-rose-200 ${pending ? "is-pending cursor-wait" : ""}`}
               >
-                {pending ? "…" : t("breakdown.delete")}
+                {t("breakdown.delete")}
+                {pending ? <PendingSignal /> : null}
               </button>
             </form>
           ) : null}

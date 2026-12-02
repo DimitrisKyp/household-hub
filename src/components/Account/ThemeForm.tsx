@@ -3,6 +3,7 @@
 // Theme choice. Applies at once in this browser, then is saved to the account (and a cookie).
 import { useActionState, useRef } from "react";
 import { InlineMessage } from "@/components/ui/Field";
+import PendingSignal from "@/components/ui/PendingSignal";
 import type { Theme } from "@/db/schema";
 import { useTranslations } from "@/i18n/client";
 import { updateThemeAction } from "@/lib/actions/account";
@@ -19,6 +20,8 @@ export default function ThemeForm({ theme, options }: ThemeFormProps) {
 
   return (
     <form ref={form} action={formAction}>
+      {/* Saved as soon as it's picked: the progress bar shows while it is. */}
+      {pending ? <PendingSignal /> : null}
       <fieldset disabled={pending}>
         <legend className="mb-2 text-sm text-slate-300">{t("appearance.theme")}</legend>
         <div className="flex flex-wrap gap-2">

@@ -3,7 +3,7 @@
 // Recurring income (salary, side income) or recurring bills (rent, subscriptions) for the budget page.
 import { useActionState } from "react";
 import TextField, { FormError, FormSuccess, InlineMessage, SelectField } from "@/components/ui/Field";
-import { buttonClasses, type ButtonVariant } from "@/components/ui/Button";
+import Button, { type ButtonVariant } from "@/components/ui/Button";
 import type { Frequency, RecurringType } from "@/db/schema";
 import { useTranslations } from "@/i18n/client";
 import { addRecurringItemAction, deleteRecurringItemAction, updateBillCategoryAction } from "@/lib/actions/budget";
@@ -119,15 +119,12 @@ function AddItemForm({ type, categories, members }: { type: RecurringType; categ
           ))}
         </SelectField>
       )}
-      <button type="submit" disabled={pending} className={buttonClasses({ variant: copy.button, className: "md:col-span-2" })}>
+      <Button type="submit" pending={pending} variant={copy.button} className="md:col-span-2">
         {pending ? common("saving") : t(`recurring.${type}.submit`)}
-      </button>
+      </Button>
     </form>
   );
 }
-
-const smallButton =
-  "rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-cyan-400/50 hover:text-white disabled:opacity-60";
 
 // Change which category a bill belongs to: logged expenses in that category count against it.
 type BillCategoryFormProps = {
@@ -168,9 +165,15 @@ function BillCategoryForm({ item, categories, formAction, pending }: BillCategor
           </option>
         ))}
       </select>
-      <button type="submit" disabled={pending} aria-label={t("recurring.saveCategoryFor", { title: item.title })} className={smallButton}>
-        {pending ? "…" : t("recurring.save")}
-      </button>
+      <Button
+        type="submit"
+        pending={pending}
+        aria-label={t("recurring.saveCategoryFor", { title: item.title })}
+        variant="secondary"
+        size="xs"
+      >
+        {t("recurring.save")}
+      </Button>
     </form>
   );
 }
@@ -210,14 +213,16 @@ function ItemRow({ item, canEdit, amountColor, categories }: ItemRowProps) {
               }}
             >
               <input type="hidden" name="itemId" value={item.id} />
-              <button
+              <Button
                 type="submit"
-                disabled={pending}
+                pending={pending}
                 aria-label={t("recurring.removeItem", { title: item.title })}
-                className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-rose-400/50 hover:text-rose-200 disabled:opacity-60"
+                variant="secondary"
+                size="xs"
+                className="hover:border-rose-400/50 hover:text-rose-200"
               >
-                {pending ? "…" : t("recurring.remove")}
-              </button>
+                {t("recurring.remove")}
+              </Button>
             </form>
           ) : null}
         </div>

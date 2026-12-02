@@ -6,6 +6,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import Badge, { type BadgeTone } from "@/components/ui/Badge";
+import PendingSignal from "@/components/ui/PendingSignal";
 import { useDismiss } from "@/hooks/useDismiss";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { useTranslations } from "@/i18n/client";
@@ -160,6 +161,9 @@ export default function NotificationsMenu({ unreadCount = 0 }: { unreadCount?: n
 
   return (
     <div ref={wrapper} className="relative">
+      {/* The progress bar, while a notification opens (saved as read, then its page loads: one
+          async transition covers both) or all are marked read. Out here, as the panel closes first. */}
+      {pending ? <PendingSignal /> : null}
       <button
         type="button"
         aria-expanded={open}
@@ -207,9 +211,12 @@ export default function NotificationsMenu({ unreadCount = 0 }: { unreadCount?: n
                 type="button"
                 onClick={markAllRead}
                 disabled={pending}
-                className="shrink-0 rounded-full border border-white/10 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-slate-200 transition hover:border-cyan-400/40 hover:text-white disabled:opacity-60"
+                aria-busy={pending || undefined}
+                className={`shrink-0 rounded-full border border-white/10 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-slate-200 transition hover:border-cyan-400/40 hover:text-white ${
+                  pending ? "is-pending cursor-wait" : ""
+                }`}
               >
-                {pending ? t("marking") : t("markAllRead")}
+                {t("markAllRead")}
               </button>
             ) : null}
           </div>

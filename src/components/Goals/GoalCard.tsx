@@ -2,6 +2,8 @@
 
 // One savings goal: progress, money in/out, status changes and recent history.
 import { useActionState } from "react";
+import Button from "@/components/ui/Button";
+import ChoiceButton from "@/components/ui/ChoiceButton";
 import { InlineMessage } from "@/components/ui/Field";
 import { useTranslations } from "@/i18n/client";
 import type { GoalStatus } from "@/db/schema";
@@ -10,9 +12,6 @@ import type { goalView } from "@/lib/calculations";
 
 /** A goal as the Goals page passes it: goalView's labels in the UI language. */
 export type GoalCardItem = ReturnType<typeof goalView>;
-
-const smallButton =
-  "rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-slate-300 transition hover:text-white disabled:opacity-60";
 
 // [message key, badge classes] per status.
 // "cancelled" (a database status the app no longer sets) has no badge.
@@ -57,18 +56,12 @@ function ContributionForm({ goal }: { goal: GoalCardItem }) {
           defaultValue={state.values?.note}
           className="min-w-0 flex-1 rounded-lg border border-white/10 bg-slate-950/60 px-3 py-1.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400"
         />
-        <button
-          type="submit"
-          name="direction"
-          value="add"
-          disabled={pending}
-          className="rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-medium text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
-        >
+        <ChoiceButton name="direction" value="add" busy={pending} variant="success" size="compact">
           {t("card.addMoney")}
-        </button>
-        <button type="submit" name="direction" value="withdraw" disabled={pending} className={`${smallButton} hover:border-rose-400/50`}>
+        </ChoiceButton>
+        <ChoiceButton name="direction" value="withdraw" busy={pending} variant="secondary" size="xs" className="hover:border-rose-400/50">
           {t("card.withdraw")}
-        </button>
+        </ChoiceButton>
       </div>
       {state.errors?.amount || state.errors?.note ? (
         <p id={errorId} role="alert" className="mt-2 text-xs text-rose-300">
@@ -100,10 +93,9 @@ function StatusButtons({ goal }: { goal: GoalCardItem }) {
         {options.map(([status, label]) => (
           <form key={status} action={statusAction}>
             <input type="hidden" name="goalId" value={goal.id} />
-            <input type="hidden" name="status" value={status} />
-            <button type="submit" disabled={statusPending} className={`${smallButton} hover:border-cyan-400/50`}>
+            <ChoiceButton name="status" value={status} busy={statusPending} variant="secondary" size="xs">
               {label}
-            </button>
+            </ChoiceButton>
           </form>
         ))}
         <form
@@ -113,9 +105,15 @@ function StatusButtons({ goal }: { goal: GoalCardItem }) {
           }}
         >
           <input type="hidden" name="goalId" value={goal.id} />
-          <button type="submit" disabled={deletePending} className={`${smallButton} hover:border-rose-400/50 hover:text-rose-200`}>
+          <Button
+            type="submit"
+            pending={deletePending}
+            variant="secondary"
+            size="xs"
+            className="hover:border-rose-400/50 hover:text-rose-200"
+          >
             {deletePending ? t("card.deleting") : t("card.delete")}
-          </button>
+          </Button>
         </form>
       </div>
       <InlineMessage state={statusState.error ? statusState : deleteState.error ? deleteState : null} />

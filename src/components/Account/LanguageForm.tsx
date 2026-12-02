@@ -3,6 +3,7 @@
 // Language choice. Saved to the account (and a cookie); the page then re-renders in the new language.
 import { useActionState, useRef } from "react";
 import { InlineMessage } from "@/components/ui/Field";
+import PendingSignal from "@/components/ui/PendingSignal";
 import { useTranslations } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import { updateLanguageAction } from "@/lib/actions/account";
@@ -19,6 +20,8 @@ export default function LanguageForm({ locale, options }: LanguageFormProps) {
 
   return (
     <form ref={form} action={formAction}>
+      {/* Saved as soon as it's picked: the progress bar shows while it is. */}
+      {pending ? <PendingSignal /> : null}
       <fieldset disabled={pending}>
         <legend className="mb-2 text-sm text-slate-300">{t("appearance.language")}</legend>
         <div className="flex flex-wrap gap-2">

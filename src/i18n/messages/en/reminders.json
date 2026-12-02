@@ -45,15 +45,14 @@
   "tasks": {
     "newTitle": "New reminder",
     "title": "Things to do",
-    "subtitle": "Things to do for the house, once or on repeat. With a date, the person it's for gets a reminder.",
+    "subtitle": "Things to do for the house, once or on repeat. The person it's for gets a reminder before the date.",
     "whatLabel": "What needs doing",
     "whatPlaceholder": "Renew the car insurance",
-    "dueOn": "By (optional)",
+    "dueOn": "By",
     "remindDaysBefore": "Remind",
     "assignee": "For",
     "add": "Add task",
     "empty": "Nothing to do. Nice.",
-    "noDate": "Whenever",
     "done": "Done",
     "doneFor": "Mark {title} as done",
     "reopen": "Undo",
@@ -66,7 +65,6 @@
     "kind": "Type",
     "repeat": "Repeats",
     "emptyFiltered": "Nothing to do in {kind}.",
-    "dueHint": "Needed for a task that repeats.",
     "amount": "Amount (optional)",
     "amountPlaceholder": "0.00",
     "amountHint": "With an amount it's a bill to pay.",
@@ -75,6 +73,23 @@
   "list": {
     "title": "Reminders",
     "subtitle": "Bills to pay and things to do, soonest first. Recurring bills come from the Spending page: give one a due date to be reminded."
+  },
+  "view": {
+    "label": "View",
+    "list": "List",
+    "calendar": "Calendar"
+  },
+  "calendar": {
+    "title": "Calendar",
+    "subtitle": "Every bill and task on its due date, repeats included. Use the list to mark them done or paid.",
+    "navLabel": "Month",
+    "previous": "Previous month",
+    "next": "Next month",
+    "thisMonth": "This month",
+    "caption": "Reminders in {month}",
+    "overdue": "Overdue",
+    "empty": "Nothing due in {month}.",
+    "more": "+{count} more"
   },
   "dashboard": {
     "title": "Coming up",
@@ -93,7 +108,6 @@
     "titleTooLong": "Keep it under 120 characters.",
     "chooseKind": "Choose a type.",
     "chooseRepeat": "Choose how often it repeats.",
-    "repeatNeedsDate": "Pick the first date for a task that repeats.",
     "amount": "Enter an amount above zero, or leave it empty."
   },
   "success": {

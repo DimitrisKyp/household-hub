@@ -33,7 +33,7 @@ import {
   type AlertStage,
   type DueInfo,
 } from "@/lib/reminders";
-import { isoDate, oneOf, optionalIsoDate, optionalMoney, optionalOneOf, text } from "@/lib/validation";
+import { isoDate, oneOf, optionalMoney, optionalOneOf, text } from "@/lib/validation";
 import { allFieldErrors, invalid, notFound, ok, parseInput, type ServiceContext, type ServiceResult } from "@/lib/services/core";
 import { findMemberRole } from "@/lib/services/members";
 import { checkBudgetAlert, memberIds, notifyUsers } from "@/lib/services/notifications";
@@ -93,7 +93,7 @@ const taskColumns = {
   doneByName: doneBy.name,
 };
 
-/** Open tasks (by due date, undated last) and the latest finished ones. */
+/** Open tasks (by due date) and the latest finished ones. */
 export async function listTasks(ctx: ServiceContext, today: string) {
   authorize(ctx.subject, "household.read");
   const { householdId } = ctx;
@@ -112,10 +112,7 @@ export async function listTasks(ctx: ServiceContext, today: string) {
       .orderBy(desc(task.doneAt))
       .limit(DONE_TASKS_SHOWN),
   ]);
-  const withStatus = (row: (typeof open)[number]) => ({
-    ...row,
-    ...(row.dueDate ? dueStatus(row.dueDate, today, row.remindDaysBefore) : { status: null, days: null }),
-  });
+  const withStatus = (row: (typeof open)[number]) => ({ ...row, ...dueStatus(row.dueDate, today, row.remindDaysBefore) });
   return { open: open.map(withStatus).sort(byDueDate), done };
 }
 
@@ -274,10 +271,8 @@ export async function runDueReminders() {
         assigneeUserId: task.assigneeUserId,
       })
       .from(task)
-      .where(and(eq(task.householdId, home.id), isNull(task.doneAt), isNotNull(task.dueOn)));
+      .where(and(eq(task.householdId, home.id), isNull(task.doneAt)));
     for (const item of tasks) {
-      // The query only returns tasks with a due date, but the column type still allows null.
-      if (!item.dueOn) continue;
       const stage = alertStage(item.dueOn, today, item.remindDaysBefore);
       if (!stage) continue;
       const days = daysBetween(today, item.dueOn);
@@ -445,25 +440,23 @@ export async function markBillPaid(
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
 
-export const taskSchema = z
-  .object({
-    title: text({ max: MAX_TASK_TITLE_LENGTH, required: "errors.taskTitle", tooLong: "errors.titleTooLong" }),
-    kind: z
-      .string()
-      .transform(kind => kind || "other")
-      .pipe(oneOf(TASK_KINDS, "errors.chooseKind")),
-    // Optional: with an amount it's a bill to pay, without one just a reminder.
-    amount: optionalMoney("errors.amount"),
-    dueOn: optionalIsoDate("errors.dueDate"),
-    repeat: optionalOneOf(TASK_REPEATS, "errors.chooseRepeat"),
-    remindDaysBefore: z
-      .string()
-      .transform(days => days || "1")
-      .pipe(remindDays("errors.remindDays")),
-    assigneeUserId: z.string(),
-  })
-  // A repeating task needs a first due date to count from (a rule across two fields).
-  .refine(item => !item.repeat || item.dueOn, { error: "errors.repeatNeedsDate", path: ["dueOn"] });
+export const taskSchema = z.object({
+  title: text({ max: MAX_TASK_TITLE_LENGTH, required: "errors.taskTitle", tooLong: "errors.titleTooLong" }),
+  kind: z
+    .string()
+    .transform(kind => kind || "other")
+    .pipe(oneOf(TASK_KINDS, "errors.chooseKind")),
+  // Optional: with an amount it's a bill to pay, without one just a reminder.
+  amount: optionalMoney("errors.amount"),
+  // Required: the reminder is sent from it, and a repeating task counts on from it.
+  dueOn: isoDate("errors.dueDate"),
+  repeat: optionalOneOf(TASK_REPEATS, "errors.chooseRepeat"),
+  remindDaysBefore: z
+    .string()
+    .transform(days => days || "1")
+    .pipe(remindDays("errors.remindDays")),
+  assigneeUserId: z.string(),
+});
 
 export async function createTask(ctx: ServiceContext, input: z.input<typeof taskSchema>): Promise<ServiceResult> {
   authorize(ctx.subject, "task.manage");
@@ -512,7 +505,7 @@ export async function setTaskDone(
   if (!found) return notFound("errors.taskGone");
   const doneMessage = liveMessage("taskDone", { name: ctx.user.name, title: found.title });
 
-  if (done && found.repeat && found.dueOn) {
+  if (done && found.repeat) {
     // The page showed another due date: someone else just did this one.
     if (shownDueDate && shownDueDate !== found.dueOn) return ok({ title: found.title, nextDueOn: null });
     const next = nextRepeatDate(found.dueOn, found.repeat, todayIn(ctx.timezone));

@@ -15,10 +15,8 @@
     "roleFor": "Role for {name}",
     "saveRoleFor": "Save role for {name}",
     "save": "Save",
-    "saving": "…",
     "confirmRemove": "Remove {name} from the household? They'll lose access immediately.",
-    "remove": "Remove",
-    "removing": "Removing…"
+    "remove": "Remove"
   },
   "invite": {
     "title": "Invite someone",

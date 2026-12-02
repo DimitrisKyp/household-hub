@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import type { CategoryOption, MemberOption } from "@/components/Budget/RecurringItemsPanel";
 import TextField, { FormError, FormSuccess, SelectField } from "@/components/ui/Field";
 import { addExpenseAction, type ExpenseFormState } from "@/lib/actions/expenses";
-import { buttonClasses } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import { useTranslations } from "@/i18n/client";
 
 export type AddExpenseFormProps = {
@@ -106,9 +106,9 @@ export default function AddExpenseForm({ categories, members, currentUserId, tod
           ))}
         </SelectField>
       </div>
-      <button type="submit" disabled={pending} className={buttonClasses({ variant: "primary", size: "md", className: "md:col-span-6" })}>
+      <Button type="submit" pending={pending} className="md:col-span-6">
         {pending ? t("form.adding") : t("form.add")}
-      </button>
+      </Button>
     </form>
   );
 }

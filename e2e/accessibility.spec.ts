@@ -8,7 +8,18 @@ import { today } from "./helpers/dates.ts";
 // Automated WCAG 2.1 A/AA checks (axe-core) on every page, in both themes. axe finds about a third
 // of real accessibility problems (contrast, names, labels, landmarks, ARIA misuse); keyboard use
 // and screen-reader wording are covered by the other tests and by hand.
-const APP_PAGES = ["/", "/budget", "/categories", "/transactions", "/insights", "/goals", "/reminders", "/members", "/account"];
+const APP_PAGES = [
+  "/",
+  "/budget",
+  "/categories",
+  "/transactions",
+  "/insights",
+  "/goals",
+  "/reminders",
+  "/reminders?view=calendar",
+  "/members",
+  "/account",
+];
 const PUBLIC_PAGES = ["/sign-in", "/sign-up", "/forgot-password"];
 
 const setTheme = (context: BrowserContext, theme: string) => context.addCookies([{ name: "theme", value: theme, url: BASE_URL }]);

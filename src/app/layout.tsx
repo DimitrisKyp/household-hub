@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
-import type { CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
+import ProgressBar from "@/components/ProgressBar";
 import WebVitals from "@/components/WebVitals";
 import { OG_LOCALES } from "@/i18n/config";
 import Messages from "@/i18n/MessagesProvider";
@@ -61,6 +62,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="h-full overflow-hidden bg-slate-950 text-white">
         <WebVitals />
+        {/* It reads the address (useSearchParams), which needs a Suspense boundary: without one the page couldn't be prerendered. */}
+        <Suspense fallback={null}>
+          <ProgressBar />
+        </Suspense>
         <Messages namespaces={["common", "errors"]}>
           <div className="h-full" style={{ backgroundImage: "var(--page-gradient)" }}>
             {children}

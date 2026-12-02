@@ -5,7 +5,8 @@
 import { useActionState } from "react";
 import type { MemberOption } from "@/components/Budget/RecurringItemsPanel";
 import Badge from "@/components/ui/Badge";
-import { buttonClasses } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
+import ChoiceButton from "@/components/ui/ChoiceButton";
 import TextField, { InlineMessage, SelectField } from "@/components/ui/Field";
 import { useTranslations } from "@/i18n/client";
 import { markBillPaidAction, saveBillReminderAction } from "@/lib/actions/reminders";
@@ -88,20 +89,21 @@ function ReminderForm({ bill, members, today }: Omit<BillRowProps, "canEdit">) {
         ))}
       </SelectField>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
-        <button type="submit" disabled={pending} className={buttonClasses({ size: "sm" })}>
-          {pending ? "…" : t("bills.save")}
-        </button>
+        {/* Both send this form; remove=true or false says which was clicked. */}
+        <ChoiceButton name="remove" value="false" busy={pending} size="sm">
+          {t("bills.save")}
+        </ChoiceButton>
         {bill.dueDate ? (
-          <button
-            type="submit"
+          <ChoiceButton
             name="remove"
             value="true"
-            disabled={pending}
+            busy={pending}
             aria-label={t("bills.removeFor", { title: bill.title })}
-            className={buttonClasses({ variant: "secondary", size: "sm" })}
+            variant="secondary"
+            size="sm"
           >
             {t("bills.remove")}
-          </button>
+          </ChoiceButton>
         ) : null}
       </div>
       <div className="sm:col-span-3">
@@ -120,14 +122,9 @@ function MarkPaidForm({ bill, dueDate }: { bill: BillReminderItem; dueDate: stri
     <form action={formAction} className="mt-3 flex flex-wrap items-center gap-3">
       <input type="hidden" name="itemId" value={bill.id} />
       <input type="hidden" name="dueDate" value={dueDate} />
-      <button
-        type="submit"
-        disabled={pending}
-        aria-label={t("bills.markPaidFor", { title: bill.title })}
-        className={buttonClasses({ variant: "success", size: "xs" })}
-      >
-        {pending ? "…" : t("bills.markPaid")}
-      </button>
+      <Button type="submit" pending={pending} aria-label={t("bills.markPaidFor", { title: bill.title })} variant="success" size="xs">
+        {t("bills.markPaid")}
+      </Button>
       {bill.canLog ? (
         <label className="flex items-center gap-2 text-xs text-slate-300">
           <input type="checkbox" name="logExpense" defaultChecked className="h-4 w-4 accent-cyan-500" />

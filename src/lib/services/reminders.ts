@@ -178,8 +178,6 @@ async function recipientsFor(householdId: string, userId: string | null, cache: 
 export async function runDueReminders() {
   const households = await db.select({ id: household.id, timezone: household.timezone, currency: household.currency }).from(household);
   const editorsCache = new Map<string, { all: string[]; editors: string[] }>();
-  /** userId → the reminder notifications sent to them now, for the emails. */
-  const sentTo = new Map<string, ReminderNotice[]>();
   let notifications = 0;
 
   const send = async ({
@@ -209,14 +207,6 @@ export async function runDueReminders() {
       dedupeKey: reminderDedupeKey(kind, id, dueDate, stage),
     });
     notifications += recipients.length;
-    for (const recipient of recipients) {
-      let list = sentTo.get(recipient);
-      if (!list) {
-        list = [];
-        sentTo.set(recipient, list);
-      }
-      list.push(message);
-    }
   };
 
   for (const home of households) {
@@ -291,29 +281,84 @@ export async function runDueReminders() {
     }
   }
 
-  const emails = await emailReminders(sentTo);
+  const emails = await emailPendingReminders();
   return { households: households.length, notifications, ...emails };
 }
 
-/** One email per person with the reminders they just got, in their language. A failed email doesn't stop the others. */
-async function emailReminders(sentTo: Map<string, ReminderNotice[]>) {
-  if (!sentTo.size) return { emails: 0, emailErrors: 0 };
-  const people = await db
-    .select({ id: user.id, email: user.email, name: user.name, locale: userPreference.locale })
-    .from(user)
-    .leftJoin(userPreference, eq(userPreference.userId, user.id))
-    .where(inArray(user.id, [...sentTo.keys()]));
+/**
+ * How long a reminder keeps waiting for its email. Long enough to outlast a mail outage or a
+ * settings fix between two daily runs; short enough that, once email works again, nobody gets a
+ * pile of reminders about things long past.
+ */
+const EMAIL_RETRY_HOURS = 48;
+
+/**
+ * Emails every reminder notification that hasn't gone out by email yet (emailed_at is null): the
+ * ones just created, and earlier ones whose email failed. One email per person, in their language.
+ * Skips reminders already read in the app (or cleared because the bill was paid or the task done).
+ * A failed email doesn't stop the others; its reminders are tried again on the next run.
+ */
+async function emailPendingReminders() {
+  const pending = await db
+    .select({
+      id: notification.id,
+      userId: notification.userId,
+      title: notification.title,
+      body: notification.body,
+      data: notification.data,
+      email: user.email,
+      name: user.name,
+      locale: userPreference.locale,
+    })
+    .from(notification)
+    .innerJoin(user, eq(user.id, notification.userId))
+    .leftJoin(userPreference, eq(userPreference.userId, notification.userId))
+    .where(
+      and(
+        eq(notification.type, "reminder"),
+        isNull(notification.emailedAt),
+        isNull(notification.readAt),
+        sql`${notification.createdAt} > now() - make_interval(hours => ${EMAIL_RETRY_HOURS})`,
+      ),
+    )
+    .orderBy(asc(notification.createdAt));
+
+  const byPerson = Map.groupBy(pending, row => row.userId);
   let emails = 0;
   let emailErrors = 0;
-  for (const person of people) {
+  for (const rows of byPerson.values()) {
+    const [person] = rows;
+    // Claim them first: if another run is emailing at the same moment, only one of the two gets
+    // them, so nobody receives the same email twice.
+    const claimed = await db
+      .update(notification)
+      .set({ emailedAt: sql`now()` })
+      .where(
+        and(
+          inArray(
+            notification.id,
+            rows.map(row => row.id),
+          ),
+          isNull(notification.emailedAt),
+        ),
+      )
+      .returning({ id: notification.id });
+    if (!claimed.length) continue;
+    const claimedIds = new Set(claimed.map(row => row.id));
+
     const locale = person.locale ?? "en";
-    const reminders = (sentTo.get(person.id) ?? []).map(message => renderNotification(message, locale));
+    const reminders = rows.filter(row => claimedIds.has(row.id)).map(row => renderNotification(row, locale));
     try {
       await sendRemindersEmail({ to: person.email, name: person.name, reminders, locale });
       emails += 1;
     } catch (error) {
       emailErrors += 1;
-      console.error("Reminder email failed", { userId: person.id, error });
+      console.error("Reminder email failed", { userId: person.userId, error });
+      // Give them back, so the next run tries again.
+      await db
+        .update(notification)
+        .set({ emailedAt: null })
+        .where(inArray(notification.id, [...claimedIds]));
     }
   }
   return { emails, emailErrors };

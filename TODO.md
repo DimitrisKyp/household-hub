@@ -8,11 +8,15 @@ Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel +
 - [ ] **Apply migration `0007_task_due_required` to the production database** before (or with)
       the deploy of the reminders calendar. It gives old undated tasks today's date, then makes
       the due date required; the new code expects every task to have one.
+- [ ] **Apply migration `0008_reminder_emails` to the production database** with the deploy of
+      the reminder email retry (adds `notification.emailed_at`; the job reads it).
 
 ## Features
 
 - [ ] **Reminder emails aren't arriving.** The sending code is in place (`/api/cron/reminders` →
-      `src/lib/email.ts`); check where delivery stops:
+      `src/lib/email.ts`). Fixed in code: a failed email used to be lost for good (the in-app alert
+      already existed, so later runs skipped it); now it's retried for 48 hours (migration 0008).
+      Check where delivery stops (the cron log's `emailErrors` > 0 means SMTP is rejecting):
   - [ ] `CRON_SECRET` is set for the Production environment in Vercel, and the cron log shows
         `reminders_sent`.
   - [ ] Call it by hand: `curl -H "Authorization: Bearer <CRON_SECRET>" https://nestestia.com/api/cron/reminders`.

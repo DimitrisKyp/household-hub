@@ -25,6 +25,9 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ### Authentication
 
+- [x] Sign in with Google on the sign-in and sign-up pages (Better Auth, state + PKCE, links to an
+      existing confirmed account; README, "Sign in with Google"; `e2e/google-sign-in.spec.ts`).
+      (bb0a05e)
 - [x] Strict Content-Security-Policy: a nonce per request made in `src/proxy.ts` (`src/lib/csp.ts`),
       `'strict-dynamic'`, no inline handlers. No cost: every page already rendered per request
       (`e2e/auth-hardening.spec.ts`; perf guards unchanged). (faa12e8)

@@ -28,12 +28,6 @@ Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel +
 
 Practise each one on this app, so it ends up in the code, not only in notes.
 
-### Security
-
-- [ ] **Authentication:** sessions vs tokens, cookies, CSRF / XSS, password handling, OAuth, and
-      the common pitfalls.
-  - [ ] Sign in with Google (OAuth).
-
 ### Frontend quality
 
 - [ ] **Performance:** measure and fix Core Web Vitals (LCP, INP, CLS); profile React re-renders

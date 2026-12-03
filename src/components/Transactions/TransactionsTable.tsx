@@ -99,7 +99,7 @@ export default function TransactionsTable({ rows, filters, pageCount, canEdit, s
 
   return (
     <>
-      <div className="overflow-x-auto rounded-xl border border-white/10">
+      <div className="relative overflow-x-auto rounded-xl border border-white/10">
         <table className="w-full min-w-[40rem] text-sm">
           <thead className="bg-white/5 text-xs text-slate-400">
             <tr>

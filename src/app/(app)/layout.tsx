@@ -48,7 +48,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <SideNav />
         </div>
       </aside>
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="relative z-30 shrink-0 px-3 pt-3 text-white md:px-6">
           <Messages namespaces={["notifications"]}>
             <div className="flex items-center gap-2">

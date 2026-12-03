@@ -57,6 +57,11 @@ Practise each one on this app, so it ends up in the code, not only in notes.
   - [ ] Check real users' `web_vital` telemetry in production once there is traffic.
 - [ ] **Accessibility:** audit against WCAG, test with a screen reader, write accessible
       components by default.
+  - [x] Automated audit: axe WCAG 2.2 AA + best practices on every page in both themes, Greek pages,
+        error states, keyboard focus, and reflow at 320 px (`e2e/accessibility.spec.ts`). Fixed: no
+        h1 on the dashboard, pages scrolling sideways on narrow screens, category rows too wide.
+  - [ ] By hand: a pass with a screen reader (NVDA on Windows, VoiceOver on a phone) through
+        sign-up, adding an expense, the breakdown drawer and the transactions table.
 - [ ] **Complex state:** choose the right kind (local, context, server, URL, store) and keep it
       predictable.
 

@@ -48,7 +48,7 @@ test.describe("signed out", () => {
     await page.goto("/sign-in?next=/%09/evil.example");
     await page.fill('input[name="email"]', USERS.owner.email);
     await page.fill('input[name="password"]', PASSWORD);
-    await page.click('button[type="submit"]');
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     // Without the fix the browser would head for evil.example instead.
     await page.waitForURL("/");
   });

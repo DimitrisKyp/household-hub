@@ -25,6 +25,10 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  images: {
+    // Profile pictures of people who sign in with Google.
+    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }],
+  },
   experimental: {
     serverActions: {
       allowedOrigins: publicHost ? [publicHost] : [],

@@ -5,7 +5,7 @@
 import { APIError } from "better-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { auth, googleSignInEnabled } from "@/lib/auth";
 import { getMembership, requireUser } from "@/lib/dal";
 import { EMAIL_COOLDOWN_MS, EMAIL_PATTERN, field, passwordField, type FormState } from "@/lib/forms";
 import { createHouseholdWithOwner } from "@/lib/services/households";
@@ -137,6 +137,26 @@ export async function signInAction(_previousState: SignInState, formData: FormDa
   const locale = signedIn?.user ? await savedLocale(signedIn.user.id) : null;
   if (locale) await rememberLocale(locale);
   redirect(next);
+}
+
+/**
+ * "Continue with Google": sends the browser to Google. Better Auth sets a short-lived cookie with
+ * the state and PKCE verifier, and /api/auth/callback/google checks both when Google sends it back.
+ * A new account goes on to create its household; an error comes back as /sign-in?error=<code>.
+ */
+export async function signInWithGoogleAction(formData: FormData) {
+  if (!googleSignInEnabled) redirect("/sign-in");
+  const result = await auth.api.signInSocial({
+    body: {
+      provider: "google",
+      callbackURL: safeRedirectPath(formData.get("next")),
+      newUserCallbackURL: "/onboarding",
+      errorCallbackURL: "/sign-in",
+    },
+    headers: await headers(),
+  });
+  if (!result.url) redirect("/sign-in?error=google");
+  redirect(result.url);
 }
 
 export async function resendVerificationAction(

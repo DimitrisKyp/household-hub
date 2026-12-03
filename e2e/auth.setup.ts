@@ -11,7 +11,7 @@ for (const [role, user] of Object.entries(USERS) as [Role, (typeof USERS)[Role]]
     await page.goto("/sign-in");
     await page.fill('input[name="email"]', user.email);
     await page.fill('input[name="password"]', PASSWORD);
-    await page.click('button[type="submit"]');
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.waitForURL("/");
     await expect(page.locator("main")).toBeVisible();
     await page.context().storageState({ path: authFile(role) });

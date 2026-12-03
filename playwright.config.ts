@@ -70,6 +70,7 @@ export default defineConfig({
         NEWS_FEED_URL: `${MARKET_STUB_URL}/news.xml`,
         NEWS_SOURCE_NAME: "Test News",
         RATES_API_URL: `${MARKET_STUB_URL}/rates`,
+        PWNED_PASSWORDS_URL: `${MARKET_STUB_URL}/pwned/range/`,
         // Short, so the tests can see a refresh fail and stale data being shown.
         MARKET_CACHE_SECONDS: "2",
         // Every test request comes from one address; don't let the telemetry rate limit get in the way.

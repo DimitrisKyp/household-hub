@@ -39,8 +39,11 @@ Practise each one on this app, so it ends up in the code, not only in notes.
   - [ ] Per-IP limits trust the first `X-Forwarded-For` entry (`src/lib/request.ts`). Fine on Vercel
         and behind Traefik (both replace the header); behind a proxy that appends to it instead, the
         client could fake its address. Check this when moving to the real server.
-  - [ ] Ideas: an "active sessions" list with "sign out other devices"; refuse known-breached
-        passwords (Have I Been Pwned, k-anonymity); sign in with Google (OAuth).
+  - [x] "Signed-in devices" on the Account page, with sign out per device and for all others
+        (`e2e/sessions.spec.ts`).
+  - [x] New passwords found in data breaches are refused (Have I Been Pwned, k-anonymity, fails
+        open: `src/lib/breached-passwords.ts`, `e2e/password-breach.spec.ts`).
+  - [ ] Idea: sign in with Google (OAuth).
 - [ ] **Permissions with ABAC:** model policies from user, resource and environment attributes,
       and enforce them on the server, not only in the UI.
 

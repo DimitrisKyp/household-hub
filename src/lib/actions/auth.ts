@@ -9,7 +9,7 @@ import { auth } from "@/lib/auth";
 import { getMembership, requireUser } from "@/lib/dal";
 import { EMAIL_COOLDOWN_MS, EMAIL_PATTERN, field, passwordField, type FormState } from "@/lib/forms";
 import { createHouseholdWithOwner } from "@/lib/services/households";
-import { translatedPasswordErrors } from "@/lib/password-errors";
+import { breachedPasswordError, translatedPasswordErrors } from "@/lib/password-errors";
 import { checkEmailPath, safeRedirectPath, verificationCallbackPath } from "@/lib/redirects";
 import { clientIp } from "@/lib/request";
 import { blockedFor, clearAttempts, countAttempt, isTooSoon, LIMITS, tooManyMessage, withMinimumDuration } from "@/lib/throttle";
@@ -53,6 +53,8 @@ export async function signUpAction(_previousState: SignUpState, formData: FormDa
   const waitSignUp = blockedFor(ipKey, LIMITS.signUpPerIp);
   if (waitSignUp) return { values, error: tooManyMessage(waitSignUp, t) };
   countAttempt(ipKey, LIMITS.signUpPerIp);
+  const breached = await breachedPasswordError(t, password);
+  if (breached) return { values, errors: { password: breached } };
 
   let result;
   try {

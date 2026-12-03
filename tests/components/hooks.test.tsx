@@ -4,7 +4,11 @@ import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useDismiss } from "@/hooks/useDismiss";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
-import { signalUnreadChanged } from "@/lib/unread-signal";
+import { refreshUnread, resetUnreadStore } from "@/lib/unread-store";
+
+// The address the hooks see (next/navigation needs the app's router otherwise).
+const pathname = vi.hoisted(() => ({ current: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 
 describe("useDismiss", () => {
   function Menu({ open, onDismiss }: { open: boolean; onDismiss: () => void }) {
@@ -37,23 +41,41 @@ describe("useDismiss", () => {
 });
 
 describe("useUnreadCount", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetUnreadStore();
+    pathname.current = "/";
+  });
+  const answer = (unread: number) => ({ ok: true, json: async () => ({ unread }) });
 
-  it("starts from the server's count, then asks again when told something arrived", async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => ({ unread: 2 }) });
+  it("starts from the server's count, then asks again after a navigation and when told", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(answer(2));
     vi.stubGlobal("fetch", fetchMock);
-    const { result } = renderHook(() => useUnreadCount(2, "/"));
+    const { result, rerender } = renderHook(() => useUnreadCount(2));
     expect(result.current).toBe(2);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
-    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ unread: 5 }) });
-    act(() => signalUnreadChanged());
-    await waitFor(() => expect(result.current).toBe(5));
+    fetchMock.mockResolvedValue(answer(4));
+    pathname.current = "/budget";
+    rerender();
+    await waitFor(() => expect(result.current).toBe(4));
+
+    fetchMock.mockResolvedValue(answer(5));
+    await act(() => refreshUnread());
+    expect(result.current).toBe(5);
+  });
+
+  it("is one count for every component that shows it", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(answer(7)));
+    const shown = [1, 2, 3].map(() => renderHook(() => useUnreadCount(1)));
+    await waitFor(() => expect(shown.every(({ result }) => result.current === 7)).toBe(true));
+    // Mounted at once: the first request, plus one more for those asking meanwhile; not one each.
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
   });
 
   it("keeps the last count when the request fails", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-    const { result } = renderHook(() => useUnreadCount(3, "/"));
+    const { result } = renderHook(() => useUnreadCount(3));
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(result.current).toBe(3);
   });

@@ -64,6 +64,10 @@ Practise each one on this app, so it ends up in the code, not only in notes.
         sign-up, adding an expense, the breakdown drawer and the transactions table.
 - [ ] **Complex state:** choose the right kind (local, context, server, URL, store) and keep it
       predictable.
+  - [x] Reviewed: server data from Server Components + router.refresh, filters in the URL, forms with
+        useActionState, useOptimistic for new rows. Fixed the one weak spot: the unread count is now
+        one store (`src/lib/unread-store.ts`) instead of copies synced by a window event, and it
+        refreshes after each navigation.
 
 ### AI features
 

@@ -31,6 +31,8 @@ type InHousehold = { householdId: string };
 export type PolicyResources = {
   "household.read": InHousehold;
   "household.update": InHousehold;
+  /** Downloading all of the household's data as a file (the Excel report). */
+  "household.export": InHousehold;
   "expense.create": InHousehold;
   "expense.delete": InHousehold;
   "category.manage": InHousehold;
@@ -70,6 +72,9 @@ const isGrantableRole = (role: MemberRole) => role !== "owner";
 const RULES: { [A in Action]: Rule<A> } = {
   "household.read": () => true,
   "household.update": isOwner,
+  // Stricter than reading: a file is a copy that leaves the app (and can't be taken back when
+  // someone leaves the household), so only the people who manage the money take one.
+  "household.export": isEditor,
 
   "expense.create": isEditor,
   "expense.delete": isEditor,

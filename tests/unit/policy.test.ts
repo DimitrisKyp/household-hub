@@ -18,6 +18,12 @@ describe("policy: roles", () => {
     expect(can(owner, "household.update")).toBe(true);
   });
 
+  it("lets owners and editors export the household's data, not viewers", () => {
+    expect(can(owner, "household.export")).toBe(true);
+    expect(can(editor, "household.export")).toBe(true);
+    expect(can(viewer, "household.export")).toBe(false);
+  });
+
   it("denies when there is no subject, or the action is unknown", () => {
     expect(can(null, "household.read")).toBe(false);
     expect(can(undefined, "household.read")).toBe(false);

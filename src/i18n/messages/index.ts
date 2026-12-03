@@ -7,6 +7,7 @@ import elBudget from "./el/budget.json";
 import elCommon from "./el/common.json";
 import elDashboard from "./el/dashboard.json";
 import elEmail from "./el/email.json";
+import elExport from "./el/export.json";
 import elErrors from "./el/errors.json";
 import elGoals from "./el/goals.json";
 import elInsights from "./el/insights.json";
@@ -20,6 +21,7 @@ import enBudget from "./en/budget.json";
 import enCommon from "./en/common.json";
 import enDashboard from "./en/dashboard.json";
 import enEmail from "./en/email.json";
+import enExport from "./en/export.json";
 import enErrors from "./en/errors.json";
 import enGoals from "./en/goals.json";
 import enInsights from "./en/insights.json";
@@ -38,6 +40,7 @@ export const MESSAGES = {
     common: enCommon,
     dashboard: enDashboard,
     email: enEmail,
+    export: enExport,
     errors: enErrors,
     goals: enGoals,
     insights: enInsights,
@@ -53,6 +56,7 @@ export const MESSAGES = {
     common: elCommon,
     dashboard: elDashboard,
     email: elEmail,
+    export: elExport,
     errors: elErrors,
     goals: elGoals,
     insights: elInsights,

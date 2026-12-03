@@ -23,8 +23,6 @@ Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel +
   - [ ] The sending domain is verified in Resend; check the spam folder.
   - [ ] Remember: an email goes out once, in the remind window or on the due date, and only for
         bills with "Set a reminder" on.
-- [ ] **Import / export a household's data**: a backup users can download, and a way to move it
-      to another account.
 
 ## Learning goals
 

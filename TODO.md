@@ -1,5 +1,7 @@
 # Household Hub TODO
 
+Finished items move to DONE.md.
+
 ## Live site
 
 Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel + Supabase").
@@ -14,9 +16,7 @@ Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel +
 ## Features
 
 - [ ] **Reminder emails aren't arriving.** The sending code is in place (`/api/cron/reminders` →
-      `src/lib/email.ts`). Fixed in code: a failed email used to be lost for good (the in-app alert
-      already existed, so later runs skipped it); now it's retried for 48 hours (migration 0008).
-      Check where delivery stops (the cron log's `emailErrors` > 0 means SMTP is rejecting):
+      `src/lib/email.ts`), and failed emails are now retried (DONE.md). Check where delivery stops (the cron log's `emailErrors` > 0 means SMTP is rejecting):
   - [ ] `CRON_SECRET` is set for the Production environment in Vercel, and the cron log shows
         `reminders_sent`.
   - [ ] Call it by hand: `curl -H "Authorization: Bearer <CRON_SECRET>" https://nestestia.com/api/cron/reminders`.
@@ -32,42 +32,19 @@ Practise each one on this app, so it ends up in the code, not only in notes.
 
 - [ ] **Authentication:** sessions vs tokens, cookies, CSRF / XSS, password handling, OAuth, and
       the common pitfalls.
-  - [x] Audit: raw `/api/auth/*` endpoints closed (they skipped the app's attempt limits), open
-        redirect via tab/newline in `?next=` fixed, security headers added (`e2e/auth-hardening.spec.ts`).
   - [ ] A strict Content-Security-Policy for scripts (XSS): a nonce per request made in
         `src/proxy.ts`; every page then renders on request, so measure the cost.
-  - [ ] Per-IP limits trust the first `X-Forwarded-For` entry (`src/lib/request.ts`). Fine on Vercel
-        and behind Traefik (both replace the header); behind a proxy that appends to it instead, the
-        client could fake its address. Check this when moving to the real server.
-  - [x] "Signed-in devices" on the Account page, with sign out per device and for all others
-        (`e2e/sessions.spec.ts`).
-  - [x] New passwords found in data breaches are refused (Have I Been Pwned, k-anonymity, fails
-        open: `src/lib/breached-passwords.ts`, `e2e/password-breach.spec.ts`).
-  - [ ] Idea: sign in with Google (OAuth).
-- [ ] **Permissions with ABAC:** model policies from user, resource and environment attributes,
-      and enforce them on the server, not only in the UI.
+  - [ ] Sign in with Google (OAuth).
 
 ### Frontend quality
 
 - [ ] **Performance:** measure and fix Core Web Vitals (LCP, INP, CLS); profile React re-renders
       and know when and how to fix them.
-  - [x] Measured on the production build (4x CPU, slow 4G): LCP under 1 s, CLS under 0.02 and INP
-        at most 152 ms on every page and main action. Guarded by `e2e/web-vitals.spec.ts` and
-        `e2e/interactions.spec.ts`. The 7.5 s LCP in the dev log was dev-mode compiling.
   - [ ] Check real users' `web_vital` telemetry in production once there is traffic.
 - [ ] **Accessibility:** audit against WCAG, test with a screen reader, write accessible
       components by default.
-  - [x] Automated audit: axe WCAG 2.2 AA + best practices on every page in both themes, Greek pages,
-        error states, keyboard focus, and reflow at 320 px (`e2e/accessibility.spec.ts`). Fixed: no
-        h1 on the dashboard, pages scrolling sideways on narrow screens, category rows too wide.
   - [ ] By hand: a pass with a screen reader (NVDA on Windows, VoiceOver on a phone) through
         sign-up, adding an expense, the breakdown drawer and the transactions table.
-- [ ] **Complex state:** choose the right kind (local, context, server, URL, store) and keep it
-      predictable.
-  - [x] Reviewed: server data from Server Components + router.refresh, filters in the URL, forms with
-        useActionState, useOptimistic for new rows. Fixed the one weak spot: the unread count is now
-        one store (`src/lib/unread-store.ts`) instead of copies synced by a window event, and it
-        refreshes after each navigation.
 
 ### AI features
 
@@ -118,6 +95,10 @@ For the move to a real server later (VPS + Coolify + own domain).
 - [ ] **Logs:** analytics and errors are JSON lines in the app's output (`"event":"server_error"`,
       `"page_view"`, `"web_vital"`, `"client_error"`). Keep Coolify's log retention long enough to
       look back, or forward them (e.g. to Sentry for errors, Plausible for visits) from `src/lib/telemetry.ts`.
+
+- [ ] **Per-IP limits trust the first `X-Forwarded-For` entry** (`src/lib/request.ts`). Fine on
+      Vercel and behind Traefik (both replace the header); behind a proxy that appends to it instead,
+      the client could fake its address. Check which one the real server's proxy does.
 
 ### Fine for one server, revisit if the app grows
 

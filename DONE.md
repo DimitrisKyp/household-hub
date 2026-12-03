@@ -1,0 +1,46 @@
+# Household Hub: done
+
+Finished items moved here from TODO.md, newest first, with the commit that did them.
+
+## Learning goals
+
+### Complex state
+
+- [x] Reviewed how state is kept: server data from Server Components + `router.refresh`, filters in
+      the URL, forms with `useActionState`, `useOptimistic` for new rows. Fixed the one weak spot:
+      the unread count is one store (`src/lib/unread-store.ts`) instead of copies synced by a window
+      event, and it refreshes after each navigation. (17ce5ff)
+
+### Accessibility
+
+- [x] Automated audit: axe WCAG 2.2 AA + best practices on every page in both themes, Greek pages,
+      error states, keyboard focus, and reflow at 320 px (`e2e/accessibility.spec.ts`). Fixed: no h1
+      on the dashboard, pages scrolling sideways on narrow screens, category rows too wide. (cdd6eeb)
+
+### Performance
+
+- [x] Measured on the production build (4x CPU, slow 4G): LCP under 1 s, CLS under 0.02 and INP at
+      most 152 ms on every page and main action. Guarded by `e2e/web-vitals.spec.ts` and
+      `e2e/interactions.spec.ts`. The 7.5 s LCP in the dev log was dev-mode compiling. (93589f7)
+
+### Authentication
+
+- [x] New passwords found in data breaches are refused (Have I Been Pwned, k-anonymity, fails open:
+      `src/lib/breached-passwords.ts`, `e2e/password-breach.spec.ts`). (0af29fd)
+- [x] "Signed-in devices" on the Account page, with sign out per device and for all others
+      (`e2e/sessions.spec.ts`). (ae40a2c)
+- [x] Audit: raw `/api/auth/*` endpoints closed (they skipped the app's attempt limits), open
+      redirect via tab/newline in `?next=` fixed, security headers added
+      (`e2e/auth-hardening.spec.ts`). (dad25d0)
+
+### Permissions with ABAC
+
+- [x] Policies from user, resource and environment attributes, enforced on the server
+      (`src/lib/policy.ts`): closed months, editors delete only their own expenses (or any within a
+      24-hour undo window), only a goal's owner withdraws from it (`e2e/permissions.spec.ts`). (ad638ef)
+
+## Features
+
+- [x] Excel export of a household's data, with a time filter (Insights → "Download a report"). (c753e7c)
+- [x] Reminder emails: a failed email is retried for 48 hours instead of being lost (migration
+      0008). Production checks are still in TODO.md. (1ab6280)

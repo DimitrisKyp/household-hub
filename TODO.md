@@ -32,6 +32,15 @@ Practise each one on this app, so it ends up in the code, not only in notes.
 
 - [ ] **Authentication:** sessions vs tokens, cookies, CSRF / XSS, password handling, OAuth, and
       the common pitfalls.
+  - [x] Audit: raw `/api/auth/*` endpoints closed (they skipped the app's attempt limits), open
+        redirect via tab/newline in `?next=` fixed, security headers added (`e2e/auth-hardening.spec.ts`).
+  - [ ] A strict Content-Security-Policy for scripts (XSS): a nonce per request made in
+        `src/proxy.ts`; every page then renders on request, so measure the cost.
+  - [ ] Per-IP limits trust the first `X-Forwarded-For` entry (`src/lib/request.ts`). Fine on Vercel
+        and behind Traefik (both replace the header); behind a proxy that appends to it instead, the
+        client could fake its address. Check this when moving to the real server.
+  - [ ] Ideas: an "active sessions" list with "sign out other devices"; refuse known-breached
+        passwords (Have I Been Pwned, k-anonymity); sign in with Google (OAuth).
 - [ ] **Permissions with ABAC:** model policies from user, resource and environment attributes,
       and enforce them on the server, not only in the UI.
 

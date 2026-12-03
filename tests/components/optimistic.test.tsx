@@ -34,6 +34,7 @@ describe("adding an expense", () => {
     members: [],
     currentUserId: "u1",
     today: "2026-11-18",
+    firstDay: null,
     canEdit: true,
     onOpenBreakdown: () => {},
     currency: "EUR",

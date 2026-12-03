@@ -41,7 +41,7 @@ function TransactionRow({ item, canEdit }: { item: ExpenseListItem; canEdit: boo
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <p className="font-semibold text-rose-200">−{item.amountLabel}</p>
-          {canEdit ? (
+          {canEdit && item.canDelete ? (
             <form
               action={formAction}
               onSubmit={event => {

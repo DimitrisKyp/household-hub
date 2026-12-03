@@ -3,7 +3,15 @@ import { expenseName, formatDay, formatMoney } from "@/lib/format";
 import { field, parseAmount } from "@/lib/forms";
 
 /** A row in the recent expenses list; `pending` while it is still being saved. */
-export type ExpenseListItem = { id: string; title: string; amountLabel: string; detail: string; pending?: boolean };
+export type ExpenseListItem = {
+  id: string;
+  title: string;
+  amountLabel: string;
+  detail: string;
+  pending?: boolean;
+  /** Whether the current user may delete it (lib/policy.ts "expense.delete"). */
+  canDelete?: boolean;
+};
 
 /**
  * Optimistic UI for new expenses: the latest `limit` expenses, plus any being saved right now.
@@ -17,6 +25,7 @@ export function usePendingExpenses({
   categories,
   members,
   today,
+  firstDay = null,
   currency,
   locale,
   limit = 5,
@@ -25,6 +34,8 @@ export function usePendingExpenses({
   categories: { id: string; name: string }[];
   members: { userId: string; name: string }[];
   today: string;
+  /** Earliest date the server accepts from this user (closed months), null = no limit. */
+  firstDay?: string | null;
   currency: string;
   locale: string;
   limit?: number;
@@ -38,7 +49,7 @@ export function usePendingExpenses({
     const spentOn = field(formData, "spentOn") || today;
     const category = categories.find(item => item.id === field(formData, "categoryId"));
     const payer = members.find(member => member.userId === field(formData, "paidByUserId"));
-    if (title.length > 120 || amount === null || !category || spentOn > today) return;
+    if (title.length > 120 || amount === null || !category || spentOn > today || (firstDay && spentOn < firstDay)) return;
     addPending({
       id: `pending-${Date.now()}`,
       title: expenseName(title, category.name),

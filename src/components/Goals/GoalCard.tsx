@@ -21,7 +21,7 @@ const STATUS_BADGES: Partial<Record<GoalStatus, readonly [messageKey: string, cl
   completed: ["card.completed", "bg-emerald-400/15 text-emerald-200"],
 };
 
-function ContributionForm({ goal }: { goal: GoalCardItem }) {
+function ContributionForm({ goal, canWithdraw }: { goal: GoalCardItem; canWithdraw: boolean }) {
   const [state, formAction, pending] = useActionState(addContributionAction, {});
   const t = useTranslations("goals");
   const errorId = `contribution-${goal.id}-error`;
@@ -59,9 +59,11 @@ function ContributionForm({ goal }: { goal: GoalCardItem }) {
         <ChoiceButton name="direction" value="add" busy={pending} variant="success" size="compact">
           {t("card.addMoney")}
         </ChoiceButton>
-        <ChoiceButton name="direction" value="withdraw" busy={pending} variant="secondary" size="xs" className="hover:border-rose-400/50">
-          {t("card.withdraw")}
-        </ChoiceButton>
+        {canWithdraw ? (
+          <ChoiceButton name="direction" value="withdraw" busy={pending} variant="secondary" size="xs" className="hover:border-rose-400/50">
+            {t("card.withdraw")}
+          </ChoiceButton>
+        ) : null}
       </div>
       {state.errors?.amount || state.errors?.note ? (
         <p id={errorId} role="alert" className="mt-2 text-xs text-rose-300">
@@ -121,7 +123,16 @@ function StatusButtons({ goal }: { goal: GoalCardItem }) {
   );
 }
 
-export default function GoalCard({ goal, canEdit }: { goal: GoalCardItem; canEdit: boolean }) {
+/** canWithdraw: may take money out of this goal (lib/policy.ts "goal.withdraw"); defaults to canEdit. */
+export default function GoalCard({
+  goal,
+  canEdit,
+  canWithdraw = canEdit,
+}: {
+  goal: GoalCardItem;
+  canEdit: boolean;
+  canWithdraw?: boolean;
+}) {
   const t = useTranslations("goals");
   const badge = STATUS_BADGES[goal.status];
 
@@ -163,7 +174,7 @@ export default function GoalCard({ goal, canEdit }: { goal: GoalCardItem; canEdi
       {goal.planLabel ? <p className="mt-2 text-xs text-slate-400">{goal.planLabel}</p> : null}
       {goal.forecastLabel ? <p className="mt-1 text-xs text-slate-400">{goal.forecastLabel}</p> : null}
 
-      {canEdit && goal.status === "active" ? <ContributionForm goal={goal} /> : null}
+      {canEdit && goal.status === "active" ? <ContributionForm goal={goal} canWithdraw={canWithdraw} /> : null}
 
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         {goal.contributions.length ? (

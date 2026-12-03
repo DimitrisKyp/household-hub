@@ -14,11 +14,13 @@ export type AddExpenseFormProps = {
   currentUserId: string;
   /** Today in the household's time zone ("YYYY-MM-DD"): the default and latest date. */
   today: string;
+  /** The earliest date allowed (months before it are closed for this user), or null for no limit. */
+  firstDay: string | null;
   /** Called with the submitted form before the Server Action runs (for optimistic UI). */
   onSubmitting: (formData: FormData) => void;
 };
 
-export default function AddExpenseForm({ categories, members, currentUserId, today, onSubmitting }: AddExpenseFormProps) {
+export default function AddExpenseForm({ categories, members, currentUserId, today, firstDay, onSubmitting }: AddExpenseFormProps) {
   const [state, formAction, pending] = useActionState(
     async (previous: ExpenseFormState, formData: FormData) => {
       onSubmitting(formData);
@@ -66,6 +68,8 @@ export default function AddExpenseForm({ categories, members, currentUserId, tod
           label={t("form.date")}
           type="date"
           max={today}
+          // Only a hint for the date picker: the server checks the closed months itself.
+          min={firstDay ?? undefined}
           defaultValue={values.spentOn || today}
           error={state.errors?.spentOn}
         />

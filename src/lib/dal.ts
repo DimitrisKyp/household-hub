@@ -35,7 +35,12 @@ export const getMembership = cache((userId: string) => findMembership(userId));
 export async function householdContextFor<User extends { id: string }>(user: User) {
   const membership = await getMembership(user.id);
   if (!membership) return null;
-  const subject: Subject = { userId: user.id, householdId: membership.householdId, role: membership.role };
+  const subject: Subject = {
+    userId: user.id,
+    householdId: membership.householdId,
+    role: membership.role,
+    timezone: membership.timezone,
+  };
   return { user, ...membership, subject };
 }
 

@@ -10,7 +10,7 @@ import { todayIn } from "@/lib/format";
 import { isOneOf, UUID_PATTERN } from "@/lib/forms";
 import { announce, liveMessage, type LiveMessage } from "@/lib/live";
 import { goalReachedMessage } from "@/lib/notification-messages";
-import { authorize } from "@/lib/policy";
+import { authorize, can } from "@/lib/policy";
 import { money, optionalIsoDate, optionalMoney, text } from "@/lib/validation";
 import { badRequest, invalid, notFound, ok, parseInput, type ServiceContext, type ServiceResult } from "@/lib/services/core";
 import type { DateRange } from "@/lib/services/expenses";
@@ -36,6 +36,7 @@ export async function listGoals(ctx: ServiceContext) {
       targetAmount: goal.targetAmount,
       targetDate: goal.targetDate,
       status: goal.status,
+      ownerUserId: goal.ownerUserId,
       createdOn: sql<string>`to_char(${goal.createdAt} at time zone ${ctx.timezone}, 'YYYY-MM-DD')`,
       saved,
     })
@@ -223,11 +224,16 @@ export async function addContribution(
   const result = await db.transaction(async (tx): Promise<ServiceResult<{ goalName: string; amount: number }>> => {
     // Lock the goal so two withdrawals at the same moment can't both pass the balance check.
     const [found] = await tx
-      .select({ id: goal.id, name: goal.name, targetAmount: goal.targetAmount })
+      .select({ id: goal.id, name: goal.name, targetAmount: goal.targetAmount, ownerUserId: goal.ownerUserId })
       .from(goal)
       .where(and(eq(goal.id, goalId), eq(goal.householdId, ctx.householdId)))
       .for("update");
     if (!found) return notFound("actions.goalGone");
+    // Taking money out needs the goal's attributes (whose it is), so it's checked once it's loaded.
+    // A message rather than ForbiddenError: the goal's owner may have changed since the page loaded.
+    if (sign < 0 && !can(ctx.subject, "goal.withdraw", { householdId: ctx.householdId, ownerUserId: found.ownerUserId })) {
+      return invalid({ amount: { key: "actions.withdrawNotAllowed" } });
+    }
 
     if (sign < 0) {
       const [{ saved }] = await tx

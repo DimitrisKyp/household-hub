@@ -22,6 +22,7 @@ export default function ExpenseSection({
   members,
   currentUserId,
   today,
+  firstDay,
   canEdit,
   monthLabel,
   categoryTotals,
@@ -39,6 +40,7 @@ export default function ExpenseSection({
         members={members}
         currentUserId={currentUserId}
         today={today}
+        firstDay={firstDay}
         canEdit={canEdit}
         onOpenBreakdown={() => {
           setOpened(true);

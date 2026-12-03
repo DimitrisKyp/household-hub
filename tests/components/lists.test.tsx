@@ -40,11 +40,19 @@ describe("TransactionsTable", () => {
     page: 2,
   };
   const rows = [
-    { id: "e1", title: "Supermarket", categoryName: "Groceries", paidByName: null, dayLabel: "2 Nov 2026", amountLabel: "€120.40" },
+    {
+      id: "e1",
+      title: "Supermarket",
+      categoryName: "Groceries",
+      paidByName: null,
+      dayLabel: "2 Nov 2026",
+      amountLabel: "€120.40",
+      canDelete: true,
+    },
   ];
 
   it("marks the sorted column and links to the other pages", () => {
-    render(<TransactionsTable rows={rows} filters={filters} pageCount={3} canEdit={false} />);
+    render(<TransactionsTable rows={rows} filters={filters} pageCount={3} canEdit={false} showDeleteRules={false} />);
     expect(screen.getByRole("columnheader", { name: /Amount/ })).toHaveAttribute("aria-sort", "descending");
     expect(screen.getByRole("columnheader", { name: /Date/ })).toHaveAttribute("aria-sort", "none");
     expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
@@ -57,20 +65,26 @@ describe("TransactionsTable", () => {
   });
 
   it("shows delete buttons only to editors", () => {
-    const { rerender } = render(<TransactionsTable rows={rows} filters={filters} pageCount={1} canEdit={false} />);
+    const { rerender } = render(<TransactionsTable rows={rows} filters={filters} pageCount={1} canEdit={false} showDeleteRules={false} />);
     expect(screen.queryByRole("button", { name: "Delete Supermarket" })).not.toBeInTheDocument();
-    rerender(<TransactionsTable rows={rows} filters={filters} pageCount={1} canEdit />);
+    rerender(<TransactionsTable rows={rows} filters={filters} pageCount={1} canEdit showDeleteRules={false} />);
     expect(screen.getByRole("button", { name: "Delete Supermarket" })).toBeInTheDocument();
   });
 
   it("shows an empty state", () => {
-    render(<TransactionsTable rows={[]} filters={filters} pageCount={1} canEdit />);
+    render(<TransactionsTable rows={[]} filters={filters} pageCount={1} canEdit showDeleteRules={false} />);
     expect(screen.getByText("No transactions match these filters.")).toBeInTheDocument();
   });
 });
 
 describe("ExpenseTrackerPanel", () => {
-  const props = { members: [{ userId: "u1", name: "Alex" }], currentUserId: "u1", today: "2026-11-18", onOpenBreakdown: () => {} };
+  const props = {
+    members: [{ userId: "u1", name: "Alex" }],
+    currentUserId: "u1",
+    today: "2026-11-18",
+    firstDay: null,
+    onOpenBreakdown: () => {},
+  };
 
   it("asks for a category first when there are none", () => {
     render(<ExpenseTrackerPanel {...props} categories={[]} canEdit />);

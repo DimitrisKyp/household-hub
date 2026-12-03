@@ -9,7 +9,7 @@ import { getLocale, getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
 import { categorySpending, goalView } from "@/lib/calculations";
 import { expenseName, formatDay, formatMoney, formatMonth, NO_EXPENSE_TITLE, todayIn } from "@/lib/format";
-import { can } from "@/lib/policy";
+import { can, firstOpenDay } from "@/lib/policy";
 import { reminderBadge } from "@/lib/reminders";
 import { listCategories } from "@/lib/services/categories";
 import { listGoals } from "@/lib/services/goals";
@@ -26,6 +26,11 @@ export default async function DashboardPage() {
   const locale = await getLocale();
   const money = (amount: number) => formatMoney(amount, currency, locale);
   const today = todayIn(timezone);
+  // The date picker's earliest day. Asks the policy rather than checking the role here: if the day
+  // before the open months is allowed (it is for the owner), there's no limit.
+  const openFrom = firstOpenDay(today);
+  const dayBeforeOpen = new Date(Date.parse(`${openFrom}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const firstDay = can(subject, "expense.createOn", { householdId: subject.householdId, spentOn: dayBeforeOpen }) ? null : openFrom;
 
   // This month's numbers are shared with the top bar (see the layout), which shows what's left.
   const [{ month, recurring, expenses, totals, spent, net }, categories, goals, members, reminders, remindersT] = await Promise.all([
@@ -51,6 +56,7 @@ export default async function DashboardPage() {
     detail: [formatDay(item.spentOn, locale), item.title === NO_EXPENSE_TITLE ? null : item.categoryName, item.paidByName]
       .filter(Boolean)
       .join(" · "),
+    canDelete: item.canDelete,
   }));
   const goalRows = goals
     .filter(item => item.status === "active")
@@ -89,6 +95,7 @@ export default async function DashboardPage() {
                 members={members.map(({ userId, name }) => ({ userId, name }))}
                 currentUserId={user.id}
                 today={today}
+                firstDay={firstDay}
                 canEdit={canEdit}
                 monthLabel={monthLabel}
                 categoryTotals={categoryTotals}

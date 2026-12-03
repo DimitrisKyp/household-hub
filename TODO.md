@@ -51,6 +51,10 @@ Practise each one on this app, so it ends up in the code, not only in notes.
 
 - [ ] **Performance:** measure and fix Core Web Vitals (LCP, INP, CLS); profile React re-renders
       and know when and how to fix them.
+  - [x] Measured on the production build (4x CPU, slow 4G): LCP under 1 s, CLS under 0.02 and INP
+        at most 152 ms on every page and main action. Guarded by `e2e/web-vitals.spec.ts` and
+        `e2e/interactions.spec.ts`. The 7.5 s LCP in the dev log was dev-mode compiling.
+  - [ ] Check real users' `web_vital` telemetry in production once there is traffic.
 - [ ] **Accessibility:** audit against WCAG, test with a screen reader, write accessible
       components by default.
 - [ ] **Complex state:** choose the right kind (local, context, server, URL, store) and keep it

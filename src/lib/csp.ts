@@ -4,7 +4,9 @@
 // reading the header. 'strict-dynamic' lets those scripts load the app's other chunks. So a script
 // injected into the page (an XSS bug) doesn't run, even inline. Styles: style sheets and <style>
 // tags need the nonce too; style="" attributes are allowed (React sets widths that way, and an
-// attribute can't run script). In development React needs eval for its error overlay.
+// attribute can't run script). In development React needs eval for its error overlay, and hot
+// reloading adds <style> tags without the nonce: there styles drop the nonce and allow inline
+// (a nonce in the list makes browsers ignore 'unsafe-inline').
 
 /** A fresh, unguessable nonce: 128 random bits. */
 export function createNonce() {
@@ -15,7 +17,7 @@ export function contentSecurityPolicy(nonce: string, { dev = false } = {}) {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' 'nonce-${nonce}'${dev ? " 'unsafe-inline'" : ""}`,
+    dev ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${nonce}'`,
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",

@@ -17,7 +17,8 @@ describe("contentSecurityPolicy", () => {
   it("allows eval and inline styles in development only (React's error overlay, hot reload)", () => {
     const policy = directives(contentSecurityPolicy("abc123", { dev: true }));
     expect(policy["script-src"]).toContain("'unsafe-eval'");
-    expect(policy["style-src"]).toContain("'unsafe-inline'");
+    // With a nonce in the list, browsers would ignore 'unsafe-inline' and block hot reloading's styles.
+    expect(policy["style-src"]).toBe("style-src 'self' 'unsafe-inline'");
     expect(policy["upgrade-insecure-requests"]).toBeUndefined();
   });
 });

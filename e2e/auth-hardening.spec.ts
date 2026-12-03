@@ -76,6 +76,21 @@ test("scripts run only with the page's nonce, and the app still works", async ({
   await expect(page.getByRole("dialog", { name: "Budget breakdown" })).toBeHidden();
   await page.getByRole("navigation").getByRole("link", { name: "Insights" }).click();
   await expect(page).toHaveURL(/\/insights/);
+  // Nothing on any page is blocked.
+  for (const path of [
+    "/budget",
+    "/categories",
+    "/transactions",
+    "/goals",
+    "/reminders",
+    "/reminders?view=calendar",
+    "/members",
+    "/account",
+  ]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+  }
+  await page.goto("/insights");
   expect(errors).toEqual([]);
   // Markup injected into the page, as an XSS bug would let through: its inline handler doesn't run.
   await page.evaluate(() => {

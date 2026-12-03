@@ -25,6 +25,9 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ### Authentication
 
+- [x] Strict Content-Security-Policy: a nonce per request made in `src/proxy.ts` (`src/lib/csp.ts`),
+      `'strict-dynamic'`, no inline handlers. No cost: every page already rendered per request
+      (`e2e/auth-hardening.spec.ts`; perf guards unchanged). (ed4a77e)
 - [x] New passwords found in data breaches are refused (Have I Been Pwned, k-anonymity, fails open:
       `src/lib/breached-passwords.ts`, `e2e/password-breach.spec.ts`). (0af29fd)
 - [x] "Signed-in devices" on the Account page, with sign out per device and for all others

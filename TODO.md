@@ -32,8 +32,6 @@ Practise each one on this app, so it ends up in the code, not only in notes.
 
 - [ ] **Authentication:** sessions vs tokens, cookies, CSRF / XSS, password handling, OAuth, and
       the common pitfalls.
-  - [ ] A strict Content-Security-Policy for scripts (XSS): a nonce per request made in
-        `src/proxy.ts`; every page then renders on request, so measure the cost.
   - [ ] Sign in with Google (OAuth).
 
 ### Frontend quality

@@ -54,6 +54,37 @@ test.describe("signed out", () => {
   });
 });
 
+test("scripts run only with the page's nonce, and the app still works", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", message => {
+    if (message.type() === "error" && /Content.Security.Policy/i.test(message.text())) errors.push(message.text());
+  });
+  const response = await page.goto("/");
+  const policy = response?.headers()["content-security-policy"] ?? "";
+  const nonce = /'nonce-([^']+)'/.exec(policy)?.[1];
+  expect(nonce).toBeTruthy();
+  expect(policy).toContain("'strict-dynamic'");
+  expect(policy).toContain("frame-ancestors 'none'");
+  // A fresh one for every page load.
+  const again = (await page.request.get("/")).headers()["content-security-policy"];
+  expect(again).not.toContain(nonce);
+
+  // Hydrated and interactive (the scripts ran), with nothing blocked.
+  await page.getByRole("button", { name: /View budget breakdown/ }).click();
+  await expect(page.getByRole("dialog", { name: "Budget breakdown" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Budget breakdown" })).toBeHidden();
+  await page.getByRole("navigation").getByRole("link", { name: "Insights" }).click();
+  await expect(page).toHaveURL(/\/insights/);
+  expect(errors).toEqual([]);
+  // Markup injected into the page, as an XSS bug would let through: its inline handler doesn't run.
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML("beforeend", `<img src="/missing.png" alt="" onerror="window.__injected = true">`);
+  });
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { __injected?: boolean }).__injected)).toBeUndefined();
+});
+
 test("pages carry the security headers", async ({ request }) => {
   const headers = (await request.get("/sign-in")).headers();
   expect(headers["x-frame-options"]).toBe("DENY");

@@ -17,6 +17,15 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ## Learning goals
 
+### AI features
+
+- [x] **A real LLM feature:** the AI month summary on Insights (Claude Haiku 5.5): summarizes a
+      month and flags anything unusual. Practised: streaming structured output into the UI (a
+      partial-JSON reader), validating and grounding the answer (references mapped back to ids,
+      made-up ones dropped), error states and loading UX, cost control (stored answers, a daily
+      limit, capped input, low effort), and a server-side ABAC rule. README, "AI month summary".
+      (59b7914)
+
 ### Complex state
 
 - [x] Reviewed how state is kept: server data from Server Components + `router.refresh`, filters in

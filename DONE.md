@@ -19,6 +19,10 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ### AI features
 
+- [x] **Free model for the showcase:** the month summary runs on Gemini 3.5 Flash-Lite's free tier
+      by default (`GEMINI_API_KEY`), with Claude still supported (`ANTHROPIC_API_KEY`). Both sit
+      behind one provider interface (`src/lib/ai/`); retries, timeouts and errors handled per
+      provider, tested against stand-ins for both. README, "AI month summary". (37c29e6)
 - [x] **A real LLM feature:** the AI month summary on Insights (Claude Haiku 5.5): summarizes a
       month and flags anything unusual. Practised: streaming structured output into the UI (a
       partial-JSON reader), validating and grounding the answer (references mapped back to ids,

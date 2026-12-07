@@ -6,13 +6,6 @@ Finished items move to DONE.md.
 
 Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel + Supabase").
 
-- [ ] Make the first backup (README, "Backups"), then one now and then: free Supabase has none.
-- [ ] **Apply migration `0007_task_due_required` to the production database** before (or with)
-      the deploy of the reminders calendar. It gives old undated tasks today's date, then makes
-      the due date required; the new code expects every task to have one.
-- [ ] **Apply migration `0008_reminder_emails` to the production database** with the deploy of
-      the reminder email retry (adds `notification.emailed_at`; the job reads it).
-
 ## Features
 
 - [ ] **Reminder emails aren't arriving.** The sending code is in place (`/api/cron/reminders` →

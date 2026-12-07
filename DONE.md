@@ -2,6 +2,13 @@
 
 Finished items moved here from TODO.md, newest first, with the commit that did them.
 
+## Live site
+
+- [x] Migration `0008_reminder_emails` is applied to the production database
+      (`notification.emailed_at`). (1ab6280)
+- [x] Migration `0007_task_due_required` is applied to the production database (no undated tasks
+      left). (4083e98)
+
 ## Learning goals
 
 ### Complex state

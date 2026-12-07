@@ -24,6 +24,12 @@ describe("policy: roles", () => {
     expect(can(viewer, "household.export")).toBe(false);
   });
 
+  it("lets owners and editors have a month summarized, not viewers", () => {
+    expect(can(owner, "insights.summarize")).toBe(true);
+    expect(can(editor, "insights.summarize")).toBe(true);
+    expect(can(viewer, "insights.summarize")).toBe(false);
+  });
+
   it("denies when there is no subject, or the action is unknown", () => {
     expect(can(null, "household.read")).toBe(false);
     expect(can(undefined, "household.read")).toBe(false);

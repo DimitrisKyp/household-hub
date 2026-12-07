@@ -37,6 +37,8 @@ export type PolicyResources = {
   "household.update": InHousehold;
   /** Downloading all of the household's data as a file (the Excel report). */
   "household.export": InHousehold;
+  /** Having the language model write a month's summary (it costs money per request; reading one doesn't). */
+  "insights.summarize": InHousehold;
   /** Adding expenses at all (the form). Each one's date is checked with "expense.createOn". */
   "expense.create": InHousehold;
   /** Adding an expense dated `spentOn`. */
@@ -105,6 +107,9 @@ const RULES: { [A in Action]: Rule<A> } = {
   // Stricter than reading: a file is a copy that leaves the app (and can't be taken back when
   // someone leaves the household), so only the people who manage the money take one.
   "household.export": isEditor,
+  // Each summary is a paid request to the model, so only the people who manage the money ask for
+  // one. Everyone reads the summaries that exist ("household.read").
+  "insights.summarize": isEditor,
 
   "expense.create": isEditor,
   // The owner can still correct a closed month; editors only change open ones.

@@ -71,6 +71,9 @@ export default defineConfig({
         NEWS_SOURCE_NAME: "Test News",
         RATES_API_URL: `${MARKET_STUB_URL}/rates`,
         PWNED_PASSWORDS_URL: `${MARKET_STUB_URL}/pwned/range/`,
+        // The AI month summary talks to the stand-in, never the real Claude API.
+        ANTHROPIC_API_KEY: "e2e-anthropic-key",
+        ANTHROPIC_BASE_URL: MARKET_STUB_URL,
         // Made-up keys, so "Continue with Google" shows (e2e/google-sign-in.spec.ts).
         GOOGLE_CLIENT_ID: "e2e-google-client-id",
         GOOGLE_CLIENT_SECRET: "e2e-google-client-secret",

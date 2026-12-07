@@ -6,6 +6,10 @@ Finished items move to DONE.md.
 
 Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel + Supabase").
 
+- [ ] **AI month summary release:** apply migration `0009_month_summary` to the production
+      database before merging to `main`, and add `ANTHROPIC_API_KEY` to Vercel's Production
+      environment variables (without it the panel stays hidden). README, "AI month summary".
+
 ## Features
 
 - [ ] When the next reminder comes due, check its email arrives (`emailed_at` is set on the
@@ -16,24 +20,12 @@ Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel +
 
 Practise each one on this app, so it ends up in the code, not only in notes.
 
-### Frontend quality
-
-- [ ] **Performance:** measure and fix Core Web Vitals (LCP, INP, CLS); profile React re-renders
-      and know when and how to fix them.
-  - [ ] Check real users' `web_vital` telemetry in production once there is traffic.
-- [ ] **Accessibility:** audit against WCAG, test with a screen reader, write accessible
-      components by default.
-  - [ ] By hand: a pass with a screen reader (NVDA on Windows, VoiceOver on a phone) through
-        sign-up, adding an expense, the breakdown drawer and the transactions table.
-
 ### AI features
 
-- [ ] **Add a real LLM feature**, e.g. categorize spending, summarize the month and flag anything
-      unusual, import / export reports, or scan receipts.
-- [ ] **Learn the hard parts:** streaming responses into the UI, tool calling, structured output,
-      error states and loading UX, cost control, and a small evaluation set to check quality.
-- [ ] **AI interfaces** (a frontend developer's edge): chat, streaming, optimistic updates, and
-      showing uncertainty.
+- [ ] **Learn the remaining hard parts:** tool calling, and a small evaluation set to check the
+      month summary's quality (a few real-looking months with the flags they should and shouldn't get).
+- [ ] **AI interfaces** (a frontend developer's edge): chat, optimistic updates, and showing
+      uncertainty.
 
 ## Before moving to a real server
 

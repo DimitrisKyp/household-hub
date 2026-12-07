@@ -57,7 +57,11 @@
   },
   "aiSummary": {
     "title": "Month in review (AI)",
-    "subtitle": "Written by an AI model (Claude Haiku 5.5) from the month's expenses, categories and budget. It can get things wrong, so check the numbers before acting on it.",
+    "subtitle": "Written by an AI model ({model}) from the month's expenses, categories and budget. It can get things wrong, so check the numbers before acting on it.",
+    "dataNote": {
+      "gemini": "The month's data is sent to Google to write it; on the free tier Google may use it to improve its products.",
+      "anthropic": "The month's data is sent to Anthropic to write it."
+    },
     "month": "Month",
     "show": "Show",
     "write": "Summarize {month}",

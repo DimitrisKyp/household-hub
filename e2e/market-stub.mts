@@ -1,8 +1,10 @@
 // Stand-in for the news feed, the exchange-rate API, Have I Been Pwned's Pwned Passwords API and the
-// Claude API (the AI month summary) during browser tests, so the tests never depend on the internet
-// or spend money. `POST /__mode/<ok|empty|fail>` switches how it answers.
+// language model APIs (the AI month summary, e2e/ai-stub.mts) during browser tests, so the tests
+// never depend on the internet or spend money. `POST /__mode/<ok|empty|fail>` switches how it
+// answers; `POST /__gemini/<step,step>` how the next Gemini requests are answered (GeminiScript).
 import { createHash } from "node:crypto";
 import http from "node:http";
+import { handleClaude, handleGemini, scriptGemini, type GeminiScript } from "./ai-stub.mts";
 import { MARKET_STUB_PORT } from "./env.mts";
 
 let mode = "ok";
@@ -43,58 +45,6 @@ function pwnedRange(prefix: string) {
   return lines.join("\r\n");
 }
 
-// ── Claude Messages API (POST /v1/messages) ─────────────────────────────────
-
-/** The month summary the fake model writes. "e999" is a made-up reference the app must drop. */
-const STUB_SUMMARY = {
-  headline: "Groceries ran over this month.",
-  summary: "You spent more than usual, mostly on groceries, which went past their limit.",
-  flags: [
-    { severity: "info", title: "New spending on transport", detail: "Transport had no spending in the months before.", refs: [] },
-    { severity: "alert", title: "Groceries over the limit", detail: "Groceries came to 700 against a limit of 650.", refs: ["c1", "e999"] },
-  ],
-};
-
-/** The request must look like what the app sends: anything else is a 400, like the real API. */
-function checkMessagesRequest(body: Record<string, unknown>) {
-  const format = (body.output_config as { format?: { type?: string } } | undefined)?.format;
-  if (body.model !== "claude-haiku-5-5") return "unexpected model";
-  if (format?.type !== "json_schema") return "expected structured outputs";
-  if (body.stream !== true) return "expected a streaming request";
-  if ("temperature" in body) return "temperature is not supported on this model";
-  return null;
-}
-
-/** Answers like the streaming Messages API: server-sent events, the JSON answer in small pieces. */
-function streamMessage(response: http.ServerResponse) {
-  const event = (type: string, data: object) => `event: ${type}
-data: ${JSON.stringify({ type, ...data })}
-
-`;
-  const text = JSON.stringify(STUB_SUMMARY);
-  const pieces = text.match(/.{1,12}/gs) ?? [];
-  response.writeHead(200, { "Content-Type": "text/event-stream" });
-  response.write(
-    event("message_start", {
-      message: {
-        id: "msg_e2e",
-        type: "message",
-        role: "assistant",
-        model: "claude-haiku-5-5",
-        content: [],
-        stop_reason: null,
-        stop_sequence: null,
-        usage: { input_tokens: 1200, output_tokens: 1 },
-      },
-    }),
-  );
-  response.write(event("content_block_start", { index: 0, content_block: { type: "text", text: "" } }));
-  for (const piece of pieces) response.write(event("content_block_delta", { index: 0, delta: { type: "text_delta", text: piece } }));
-  response.write(event("content_block_stop", { index: 0 }));
-  response.write(event("message_delta", { delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 180 } }));
-  response.end(event("message_stop", {}));
-}
-
 const server = http.createServer((request, response) => {
   const url = new URL(request.url ?? "/", "http://stub");
   const send = (status: number, type: string, body: string) => {
@@ -107,20 +57,15 @@ const server = http.createServer((request, response) => {
     mode = switchTo[1];
     return send(200, "text/plain", mode);
   }
+  const geminiSteps = /^\/__gemini\/([a-z,]*)$/.exec(url.pathname);
+  if (request.method === "POST" && geminiSteps) {
+    scriptGemini(geminiSteps[1].split(",").filter(Boolean) as GeminiScript);
+    return send(200, "text/plain", geminiSteps[1]);
+  }
   if (url.pathname === "/health") return send(200, "text/plain", "ok");
   if (mode === "fail") return send(503, "text/plain", "unavailable");
 
-  if (request.method === "POST" && url.pathname === "/v1/messages") {
-    let raw = "";
-    request.on("data", chunk => (raw += chunk));
-    request.on("end", () => {
-      const problem = checkMessagesRequest(JSON.parse(raw));
-      if (problem)
-        return send(400, "application/json", JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: problem } }));
-      streamMessage(response);
-    });
-    return;
-  }
+  if (handleGemini(request, response, url) || handleClaude(request, response, url)) return;
 
   const range = /^\/pwned\/range\/([0-9A-F]{5})$/i.exec(url.pathname);
   if (range) return send(200, "text/plain", pwnedRange(range[1].toUpperCase()));

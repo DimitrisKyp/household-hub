@@ -7,14 +7,7 @@ import { and, asc, count, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { expense, monthSummary } from "@/db/schema";
 import { recurringTotals } from "@/lib/calculations";
-import {
-  PROMPT_VERSION,
-  readSummaryContent,
-  shiftMonth,
-  SUMMARY_MODEL,
-  type MonthSummaryContent,
-  type SummaryData,
-} from "@/lib/month-summary";
+import { PROMPT_VERSION, readSummaryContent, shiftMonth, type MonthSummaryContent, type SummaryData } from "@/lib/month-summary";
 import { authorize } from "@/lib/policy";
 import { listCategories } from "@/lib/services/categories";
 import type { ServiceContext } from "@/lib/services/core";
@@ -77,10 +70,11 @@ export async function loadSummaryData(ctx: ServiceContext, { month, today, local
 
 /**
  * Fingerprint of a request: the prompt (so the data and its language), the model and the prompt
- * version. The same fingerprint again means the same question, answered from storage for free.
+ * version. The same fingerprint again means the same question, answered from storage for free; a
+ * different model (another provider) writes it again.
  */
-export function summaryHash(prompt: string) {
-  return createHash("sha256").update(`${SUMMARY_MODEL}\n${PROMPT_VERSION}\n${prompt}`).digest("hex");
+export function summaryHash(model: string, prompt: string) {
+  return createHash("sha256").update(`${model}\n${PROMPT_VERSION}\n${prompt}`).digest("hex");
 }
 
 export type StoredSummary = { content: MonthSummaryContent; dataHash: string; createdAt: Date; model: string };
@@ -116,12 +110,20 @@ export async function summariesInLastDay(ctx: ServiceContext) {
 /** Keeps a summary the model has just written. */
 export async function saveSummary(
   ctx: ServiceContext,
-  summary: { month: string; locale: string; content: MonthSummaryContent; dataHash: string; inputTokens: number; outputTokens: number },
+  summary: {
+    month: string;
+    locale: string;
+    content: MonthSummaryContent;
+    dataHash: string;
+    model: string;
+    inputTokens: number;
+    outputTokens: number;
+  },
 ) {
   authorize(ctx.subject, "insights.summarize");
   const [row] = await db
     .insert(monthSummary)
-    .values({ householdId: ctx.householdId, model: SUMMARY_MODEL, createdByUserId: ctx.user.id, ...summary })
+    .values({ householdId: ctx.householdId, createdByUserId: ctx.user.id, ...summary })
     .returning({ createdAt: monthSummary.createdAt });
-  return { content: summary.content, dataHash: summary.dataHash, createdAt: row.createdAt, model: SUMMARY_MODEL } satisfies StoredSummary;
+  return { content: summary.content, dataHash: summary.dataHash, createdAt: row.createdAt, model: summary.model } satisfies StoredSummary;
 }

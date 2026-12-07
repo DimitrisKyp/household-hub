@@ -1,6 +1,7 @@
-// The AI month summary on the Insights page. The "model" is the stand-in in e2e/market-stub.mts:
+// The AI month summary on the Insights page. The "model" is the Gemini stand-in in e2e/ai-stub.mts:
 // it streams a fixed answer, and refuses requests that don't look like the app's (model, streaming,
-// structured outputs).
+// JSON schema).
+import { MARKET_STUB_URL } from "./env.mts";
 import { authFile, expect, test } from "./fixtures.ts";
 import { formatMonth, monthStart, today } from "./helpers/dates.ts";
 import { resetHousehold, sql } from "./helpers/db.ts";
@@ -27,12 +28,17 @@ test.beforeAll(async () => {
   await insert(categoryIds.Transport, "Bus pass", 40);
 });
 
+/** How the stand-in answers the next Gemini requests (GeminiScript in e2e/ai-stub.mts). */
+const scriptGemini = (...steps: string[]) => fetch(`${MARKET_STUB_URL}/__gemini/${steps.join(",")}`, { method: "POST" });
+
 const summaries = async () => Number((await sql<{ n: string }>("SELECT count(*) AS n FROM month_summary")).rows[0].n);
 
 test("owner has the month summarized, streamed in, with flags linking to the transactions", async ({ page }) => {
   await page.goto("/insights");
   const panel = page.getByRole("region", { name: `Summary of ${formatMonth(thisMonth())}` });
   await expect(page.getByRole("heading", { name: "Month in review (AI)" })).toBeVisible();
+  // Which model writes it, and where the data goes.
+  await expect(page.getByText(/Written by an AI model \(Gemini 3\.5 Flash-Lite\).*sent to Google/)).toBeVisible();
   await expect(panel).toContainText("No summary of this month yet.");
 
   await page.getByRole("button", { name: `Summarize ${formatMonth(thisMonth())}` }).click();
@@ -89,6 +95,31 @@ test("a new expense makes the summary outdated, and it can be written again", as
   await page.getByRole("button", { name: "Write it again" }).click();
   await expect(page.getByText("Up to date with the month's expenses.")).toBeVisible();
   expect(await summaries()).toBe(2);
+});
+
+test("an overloaded model is tried again, and a used-up free quota says to wait", async ({ page }) => {
+  const addExpense = (title: string) =>
+    sql("INSERT INTO expense (household_id, category_id, title, amount, spent_on) VALUES ($1, $2, $3, 3, $4)", [
+      householdId,
+      groceriesId,
+      title,
+      thisMonth(),
+    ]);
+  await addExpense("Coffee");
+  await scriptGemini("overloaded");
+  await page.goto("/insights");
+  await page.getByRole("button", { name: "Write it again" }).click();
+  await expect(page.getByText("Up to date with the month's expenses.")).toBeVisible();
+  expect(await summaries()).toBe(3);
+
+  await addExpense("Tea");
+  await scriptGemini("quota");
+  await page.reload();
+  await page.getByRole("button", { name: "Write it again" }).click();
+  await expect(page.locator("main").getByRole("alert")).toHaveText("The AI service is busy right now. Please try again in a minute.");
+  // Nothing was stored, and the old summary is still shown.
+  expect(await summaries()).toBe(3);
+  await expect(page.getByRole("heading", { name: "Groceries ran over this month." })).toBeVisible();
 });
 
 test("an empty month has nothing to summarize", async ({ page }) => {

@@ -4,7 +4,7 @@
 // The model only writes: the numbers it talks about are worked out here (totals, the average of
 // the 3 months before, limits) and given to it, and it refers to expenses and categories by short
 // references (e3, c2) that are looked up again afterwards. A reference it makes up is dropped, so
-// a flag can never point at something that doesn't exist. Pure: no database, no SDK, so it's easy
+// a flag can never point at something that doesn't exist. Pure: no database, no model, so it's easy
 // to test (tests/unit/month-summary.test.ts). The request itself is in the route
 // (app/api/insights/summary/route.ts).
 import * as z from "zod";
@@ -13,9 +13,6 @@ import { SEVERITIES, type MonthSummaryContent, type Reference } from "@/lib/mont
 
 export { SEVERITIES, SUMMARY_DAILY_LIMIT, partialSummary } from "@/lib/month-summary-draft";
 export type { MonthSummaryContent, Severity, SummaryError, SummaryFlag } from "@/lib/month-summary-draft";
-
-/** The cheapest current model: the summary is a showcase, and a month of data is a short read. */
-export const SUMMARY_MODEL = "claude-haiku-5-5";
 
 /**
  * A month with more expenses sends only the largest ones (the rest as one total), so one request
@@ -29,8 +26,8 @@ export const PROMPT_VERSION = 1;
 // ── The model's answer ───────────────────────────────────────────────────────
 
 /**
- * What the model must answer: the API's structured outputs make it follow this JSON schema
- * exactly. The field order matters for streaming: the headline and summary come first, so they
+ * What the model must answer: the provider's structured outputs make it follow this JSON schema,
+ * and the answer is checked against it again. The field order matters for streaming: the headline and summary come first, so they
  * appear on the page while the flags are still being written.
  */
 export const summaryOutputSchema = z.object({

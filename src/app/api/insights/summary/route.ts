@@ -10,10 +10,8 @@
 //
 // A POST that spends money, so it only answers the app's own pages: the session cookie isn't sent
 // with cross-site POSTs (SameSite=Lax), and Sec-Fetch-Site is checked as well.
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { getLocale } from "@/i18n/server";
-import { aiEnabled, anthropic } from "@/lib/ai";
+import { AiError, aiModel } from "@/lib/ai";
 import { getSession, householdContextFor } from "@/lib/dal";
 import { todayIn } from "@/lib/format";
 import {
@@ -21,7 +19,6 @@ import {
   finishSummary,
   parseSummaryMonth,
   SUMMARY_DAILY_LIMIT,
-  SUMMARY_MODEL,
   summaryOutputSchema,
   SYSTEM_PROMPT,
   type SummaryError,
@@ -30,7 +27,7 @@ import { can } from "@/lib/policy";
 import { latestSummary, loadSummaryData, saveSummary, summariesInLastDay, summaryHash } from "@/lib/services/month-summary";
 import { logEvent } from "@/lib/telemetry";
 
-// Writing a summary takes a few seconds; this leaves room for the SDK's retries.
+// Writing a summary takes a few seconds; this leaves room for retries.
 export const maxDuration = 60;
 
 const NDJSON = { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" };
@@ -39,7 +36,8 @@ const line = (event: object) => `${JSON.stringify(event)}\n`;
 const single = (event: object, status = 200) => new Response(line(event), { status, headers: NDJSON });
 
 export async function POST(request: Request) {
-  if (!aiEnabled()) return new Response("Not found", { status: 404 });
+  const ai = aiModel();
+  if (!ai) return new Response("Not found", { status: 404 });
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin") return new Response("Forbidden", { status: 403 });
 
@@ -59,7 +57,7 @@ export async function POST(request: Request) {
   if (!data.expenses.length) return single({ type: "error", error: "empty" satisfies SummaryError });
 
   const { prompt, references } = buildSummaryPrompt(data);
-  const dataHash = summaryHash(prompt);
+  const dataHash = summaryHash(ai.model, prompt);
   const stored = await latestSummary(ctx, month, locale);
   if (stored?.dataHash === dataHash) return single({ type: "done", summary: stored });
   if ((await summariesInLastDay(ctx)) >= SUMMARY_DAILY_LIMIT) {
@@ -82,50 +80,37 @@ export async function POST(request: Request) {
         send({ type: "error", error });
       };
       try {
-        // Structured outputs: the API makes the answer follow summaryOutputSchema exactly, and the
-        // SDK parses it (parsed_output) once it's complete. Streaming shows it while it's written.
-        const answer = anthropic().messages.stream(
-          {
-            model: SUMMARY_MODEL,
-            // Room for its thinking plus the answer (about 1,000 tokens); a cap, not a target.
-            max_tokens: 8000,
-            // Thinking is on by default; "low" keeps it short: a quicker first word, fewer tokens.
-            output_config: { effort: "low", format: zodOutputFormat(summaryOutputSchema) },
-            system: SYSTEM_PROMPT,
-            messages: [{ role: "user", content: prompt }],
-          },
-          // Stops the request (and its cost) when the reader leaves the page.
-          { signal: request.signal },
-        );
-        answer.on("text", text => send({ type: "delta", text }));
-        const message = await answer.finalMessage();
-        const usage = { inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens };
+        const answer = await ai.generate({
+          system: SYSTEM_PROMPT,
+          prompt,
+          schema: summaryOutputSchema,
+          signal: request.signal, // stops the request (and its cost) when the reader leaves the page
+          onText: text => send({ type: "delta", text }),
+        });
+        const { usage } = answer;
+        if (answer.status === "refused") return fail("refused", { model: ai.model, reason: answer.reason, ...usage });
+        if (answer.status === "incomplete") return fail("failed", { model: ai.model, reason: answer.reason, ...usage });
 
-        if (message.stop_reason === "refusal") return fail("refused", { category: message.stop_details?.category ?? null, ...usage });
-        if (message.stop_reason !== "end_turn" || !message.parsed_output) {
-          return fail("failed", { stopReason: message.stop_reason, ...usage });
-        }
         const summary = await saveSummary(ctx, {
           month,
           locale,
-          content: finishSummary(message.parsed_output, references),
+          content: finishSummary(answer.output, references),
           dataHash,
+          model: ai.model,
           ...usage,
         });
         // How long and how many tokens: what it costs. No household, user or content (see telemetry.ts).
-        logEvent("ai_summary", { model: SUMMARY_MODEL, ms: Date.now() - started, expenses: data.expenses.length, ...usage });
+        logEvent("ai_summary", { model: ai.model, ms: Date.now() - started, expenses: data.expenses.length, ...usage });
         send({ type: "done", summary });
       } catch (error) {
-        if (error instanceof Anthropic.APIUserAbortError || request.signal.aborted) return; // they left
-        if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.InternalServerError) {
-          fail("busy", { status: error.status });
-        } else if (error instanceof Anthropic.APIError) {
-          // Includes a wrong or missing key (401) and bad requests (400): a problem on our side.
-          console.error("AI summary request failed", error);
-          fail("failed", { status: error.status ?? null });
+        if (request.signal.aborted) return; // they left
+        if (error instanceof AiError) {
+          // "failed" includes a wrong key or a bad request: a problem on our side, worth a look.
+          if (error.kind === "failed") console.error("AI summary request failed", error);
+          fail(error.kind, { model: ai.model, status: error.status });
         } else {
           console.error("AI summary failed", error);
-          fail("failed");
+          fail("failed", { model: ai.model });
         }
       } finally {
         try {

@@ -11,7 +11,7 @@ import Panel from "@/components/Panel";
 import { dateLocale } from "@/i18n/config";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
-import { aiEnabled } from "@/lib/ai";
+import { aiModel, type AiModel } from "@/lib/ai";
 import { requireHousehold, type HouseholdContext } from "@/lib/dal";
 import { billsByCategory, recurringTotals, spendingBeyondBills } from "@/lib/calculations";
 import { loadSavingsForecast } from "@/lib/forecast-data";
@@ -51,7 +51,11 @@ function shortMonth(isoDate: string, isFirst: boolean, locale: string) {
 }
 
 /** The AI summary panel's data: the saved summary, and whether it matches the month's data now. */
-async function loadAiSummary(ctx: HouseholdContext, { month, today, locale }: { month: string; today: string; locale: string }) {
+async function loadAiSummary(
+  ctx: HouseholdContext,
+  ai: AiModel,
+  { month, today, locale }: { month: string; today: string; locale: string },
+) {
   const [data, stored] = await Promise.all([loadSummaryData(ctx, { month, today, locale }), latestSummary(ctx, month, locale)]);
   const written = stored
     ? new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "medium", timeStyle: "short", timeZone: ctx.timezone }).format(
@@ -61,7 +65,7 @@ async function loadAiSummary(ctx: HouseholdContext, { month, today, locale }: { 
   return {
     initial: stored && written ? ({ content: stored.content, writtenLabel: written } satisfies ShownSummary) : null,
     // Building the prompt is cheap (no request): comparing its fingerprint says if the data changed.
-    upToDate: Boolean(stored && stored.dataHash === summaryHash(buildSummaryPrompt(data).prompt)),
+    upToDate: Boolean(stored && stored.dataHash === summaryHash(ai.model, buildSummaryPrompt(data).prompt)),
     hasExpenses: data.expenses.length > 0,
   };
 }
@@ -77,12 +81,13 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
   const { months, from, to } = rangeMonths(rangeKey, today);
 
   const summaryMonth = parseSummaryMonth(params.month, today) ?? `${today.slice(0, 7)}-01`;
+  const ai = aiModel();
   const [spending, categories, recurring, { forecast }, aiSummary] = await Promise.all([
     monthlySpending(ctx, { from, to }),
     spendingByCategory(ctx, { from, to }),
     listRecurringItems(ctx),
     loadSavingsForecast(ctx, { today, locale }),
-    aiEnabled() ? loadAiSummary(ctx, { month: summaryMonth, today, locale }) : null,
+    ai ? loadAiSummary(ctx, ai, { month: summaryMonth, today, locale }) : null,
   ]);
   const totals = recurringTotals(recurring);
   const bills = billsByCategory(recurring);
@@ -195,8 +200,12 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
             />
           </div>
 
-          {aiSummary ? (
-            <Panel title={t("aiSummary.title")} subtitle={t("aiSummary.subtitle")}>
+          {ai && aiSummary ? (
+            <Panel
+              title={t("aiSummary.title")}
+              // Which model writes it, and where the month's data goes to have it written.
+              subtitle={`${t("aiSummary.subtitle", { model: ai.label })} ${t(`aiSummary.dataNote.${ai.provider}`)}`}
+            >
               <MonthSummary
                 // A new month starts fresh (its own saved summary, nothing being written).
                 key={summaryMonth}

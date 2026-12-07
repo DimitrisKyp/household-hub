@@ -146,7 +146,7 @@ dashboard), and there are **no downloadable backups**, so make your own (see "Ba
    | `SMTP_URL`           | `smtps://resend:<API key>@smtp.resend.com:465` |
    | `EMAIL_FROM`         | `Household Hub <no-reply@mail.nestestia.com>`  |
    | `CRON_SECRET`        | a new random secret (for the reminders job)    |
-   | `ANTHROPIC_API_KEY`  | optional: "AI month summary" below             |
+   | `GEMINI_API_KEY`     | optional: "AI month summary" below             |
 
 3. **Settings → Functions → Function Region**: **Frankfurt (fra1)**, next to the database.
 4. **Settings → Domains**: add `nestestia.com` and `www.nestestia.com`, then add the DNS records
@@ -331,24 +331,38 @@ with Node.js 22.15 or newer, run `setx NODE_OPTIONS "--use-system-ca"` once and 
 
 ## AI month summary
 
-On the Insights page, **Month in review (AI)** has a language model (Anthropic's Claude Haiku 5.5, the
-cheapest current model) summarize a month and flag anything unusual: categories over their limit or
-far above their usual level, unusually large expenses, likely duplicates. Owners and editors can
-have one written; everyone in the household reads it.
+On the Insights page, **Month in review (AI)** has a language model summarize a month and flag
+anything unusual: categories over their limit or far above their usual level, unusually large
+expenses, likely duplicates. Owners and editors can have one written; everyone in the household
+reads it.
 
-- **Turning it on:** set `ANTHROPIC_API_KEY` (create a key at <https://console.anthropic.com>, under
-  API keys). Without it the panel is hidden. On Vercel, add it to the Production environment variables.
+- **Turning it on:** set one key. Without one the panel is hidden. On Vercel, add it to the
+  Production environment variables.
+
+  | Key                 | Model                                        | Cost                                                            |
+  | ------------------- | -------------------------------------------- | --------------------------------------------------------------- |
+  | `GEMINI_API_KEY`    | Google's Gemini 3.5 Flash-Lite (the default) | free tier: a key from <https://aistudio.google.com>, no billing |
+  | `ANTHROPIC_API_KEY` | Anthropic's Claude Haiku 5.5                 | about a tenth of a cent per summary                             |
+
+  With both set, Gemini is used unless `AI_PROVIDER=anthropic`. Create the Gemini key in its own
+  Google Cloud project, without billing (not the one for "Sign in with Google"): then it can only
+  ever use the free tier, and it can be deleted without touching sign-in.
+
+- **The free tier's catches:** a few requests per minute and a daily quota (past it, the panel
+  says the service is busy), and Google may use what is sent to improve its products. So it's for
+  showing the feature on demo data; the panel says where the data goes. Claude doesn't train on it.
 - **What is sent:** for the chosen month, each expense's date, amount, category and description
   (not notes or who paid), category totals, limits and the 3 months before, and the planned income and
   bills. Nothing else, and no names or email addresses.
-- **Cost:** about a tenth of a cent per summary ($0.10 / $0.50 per million input / output tokens). A
-  summary is saved (table `month_summary`) and shown again for free until the month's expenses change;
-  a household can have at most 10 written per 24 hours (`SUMMARY_DAILY_LIMIT`). Each one writes an
-  `ai_summary` line with its token counts to the log.
-- **How it works:** `src/lib/month-summary.ts` (prompt, answer schema, checks),
+- **Cost control:** a summary is saved (table `month_summary`) and shown again for free until the
+  month's expenses change (or the model does); a household can have at most 10 written per 24 hours
+  (`SUMMARY_DAILY_LIMIT`). Each one writes an `ai_summary` line with its model and token counts to the
+  log.
+- **How it works:** `src/lib/ai/` (the providers, behind one interface: a streamed answer in a JSON
+  shape), `src/lib/month-summary.ts` (prompt, answer schema, checks),
   `src/app/api/insights/summary/route.ts` (streams the answer), `src/components/Insights/MonthSummary.tsx`
-  (shows it as it's written). The browser tests answer with a stand-in in `e2e/market-stub.mts`, so
-  they never call the real API.
+  (shows it as it's written). The browser tests answer with a Gemini stand-in (`e2e/ai-stub.mts`), so
+  they never call a real API; `tests/unit/ai-providers.test.ts` runs both providers against it.
 
 ## Database commands
 

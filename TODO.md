@@ -8,14 +8,9 @@ Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel +
 
 ## Features
 
-- [ ] **Reminder emails aren't arriving.** The sending code is in place (`/api/cron/reminders` →
-      `src/lib/email.ts`), and failed emails are now retried (DONE.md). Check where delivery stops (the cron log's `emailErrors` > 0 means SMTP is rejecting):
-  - [ ] `CRON_SECRET` is set for the Production environment in Vercel, and the cron log shows
-        `reminders_sent`.
-  - [ ] Call it by hand: `curl -H "Authorization: Bearer <CRON_SECRET>" https://nestestia.com/api/cron/reminders`.
-  - [ ] The sending domain is verified in Resend; check the spam folder.
-  - [ ] Remember: an email goes out once, in the remind window or on the due date, and only for
-        bills with "Set a reminder" on.
+- [ ] When the next reminder comes due, check its email arrives (`emailed_at` is set on the
+      notification; the cron log's `emailErrors` > 0 means SMTP refused it). An email goes out
+      once, in the remind window or on the due date, and only for bills with "Set a reminder" on.
 
 ## Learning goals
 

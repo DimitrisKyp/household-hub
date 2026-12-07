@@ -4,6 +4,12 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ## Live site
 
+- [x] Reminder emails: checked the whole path in production. The Vercel cron runs with
+      `CRON_SECRET` (reminders created daily at 05:12 UTC), Resend accepts the SMTP login and
+      mail from `mail.nestestia.com` (domain verified), and a test email reached the Gmail
+      inbox, not spam. The 2 and 3 Dec reminders came before the retry (0008) and were already
+      read, so they won't be re-sent. (1ab6280)
+
 - [x] Migration `0008_reminder_emails` is applied to the production database
       (`notification.emailed_at`). (1ab6280)
 - [x] Migration `0007_task_due_required` is applied to the production database (no undated tasks

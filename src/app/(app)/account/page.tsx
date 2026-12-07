@@ -4,14 +4,17 @@ import ChangePasswordForm from "@/components/Account/ChangePasswordForm";
 import HouseholdSettingsForm from "@/components/Account/HouseholdSettingsForm";
 import LanguageForm from "@/components/Account/LanguageForm";
 import ProfileForm from "@/components/Account/ProfileForm";
+import SessionsList, { type SessionItem } from "@/components/Account/SessionsList";
 import ThemeForm from "@/components/Account/ThemeForm";
 import Panel from "@/components/Panel";
-import { LOCALE_NAMES, LOCALES } from "@/i18n/config";
+import { dateLocale, LOCALE_NAMES, LOCALES } from "@/i18n/config";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
-import { requireHousehold } from "@/lib/dal";
+import { getSession, requireHousehold } from "@/lib/dal";
 import { can } from "@/lib/policy";
 import { CURRENCIES, currentTheme, THEMES, timezones } from "@/lib/preferences";
+import { listMySessions } from "@/lib/services/sessions";
+import { describeUserAgent, displayIp } from "@/lib/user-agent";
 import { buttonClasses } from "@/components/ui/Button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,14 +23,35 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AccountPage() {
-  const { user, householdName, role, currency, timezone, subject } = await requireHousehold();
-  const [theme, locale, t, common] = await Promise.all([
+  const ctx = await requireHousehold();
+  const { user, householdName, role, currency, timezone, subject } = ctx;
+  const [theme, locale, t, common, current] = await Promise.all([
     currentTheme(),
     getLocale(),
     getTranslations("account"),
     getTranslations("common"),
+    getSession(),
   ]);
   const canManageHousehold = can(subject, "household.update");
+
+  // Signed-in devices, each described in the reader's language and the household's timezone.
+  const day = new Intl.DateTimeFormat(dateLocale(locale), { day: "numeric", month: "short", year: "numeric", timeZone: timezone });
+  const sessions: SessionItem[] = (await listMySessions(ctx, current?.session.id ?? "")).map(item => {
+    const { browser, os } = describeUserAgent(item.userAgent);
+    const unknown = t("sessions.unknown");
+    return {
+      id: item.id,
+      current: item.current,
+      label: os ? t("sessions.device", { browser: browser ?? unknown, os }) : (browser ?? unknown),
+      detail: [
+        t("sessions.signedIn", { date: day.format(item.createdAt) }),
+        t("sessions.lastActive", { date: day.format(item.lastActiveAt) }),
+        displayIp(item.ipAddress),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    };
+  });
 
   return (
     <Messages namespaces={["account"]}>
@@ -45,7 +69,7 @@ export default async function AccountPage() {
           </div>
 
           {/* Wide screens: three columns, so the whole page fits on one screen without scrolling. */}
-          <div className={`grid items-start gap-3 md:grid-cols-2 ${canManageHousehold ? "xl:grid-cols-3" : ""}`}>
+          <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
             <div className="flex flex-col gap-3">
               <Panel
                 title={t("profile.title")}
@@ -60,15 +84,20 @@ export default async function AccountPage() {
                 </div>
               </Panel>
             </div>
-            {canManageHousehold ? (
-              <Panel title={t("household.title")} subtitle={t("household.subtitle")}>
-                <HouseholdSettingsForm
-                  household={{ name: householdName, currency, timezone }}
-                  currencies={CURRENCIES}
-                  timezones={timezones()}
-                />
+            <div className="flex flex-col gap-3">
+              {canManageHousehold ? (
+                <Panel title={t("household.title")} subtitle={t("household.subtitle")}>
+                  <HouseholdSettingsForm
+                    household={{ name: householdName, currency, timezone }}
+                    currencies={CURRENCIES}
+                    timezones={timezones()}
+                  />
+                </Panel>
+              ) : null}
+              <Panel title={t("sessions.title")} subtitle={t("sessions.subtitle")}>
+                <SessionsList sessions={sessions} />
               </Panel>
-            ) : null}
+            </div>
             <Panel title={t("password.title")} subtitle={t("password.subtitle")}>
               <ChangePasswordForm />
             </Panel>

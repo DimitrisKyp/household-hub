@@ -4,7 +4,7 @@
 // - subject: who is acting (their user id, household and role there),
 // - resource: what they act on (its household, and whatever else a rule needs: who created it,
 //   whose notification it is, the role of the member being changed...),
-// - environment: the circumstances (the current time).
+// - environment: the circumstances (the current time, and today's date where the household lives).
 //
 // Services call authorize() before reading or changing anything, so this is what actually protects
 // the data. Pages call can() with the same rules to decide which buttons to show; hiding a button
@@ -13,12 +13,16 @@
 // Pure: no database access, no framework imports. Services load the resource's attributes and pass
 // them in, which keeps every rule easy to test and to read in one place.
 import type { MemberRole } from "@/db/schema";
+import { todayIn } from "@/lib/format";
 
-/** Who is acting: comes from the signed-in user's membership (lib/dal.ts). */
-export type Subject = { userId: string; householdId: string; role: MemberRole };
+/**
+ * Who is acting: comes from the signed-in user's membership (lib/dal.ts). `timezone` is their
+ * household's, so rules about dates ("is November still open?") use the household's calendar.
+ */
+export type Subject = { userId: string; householdId: string; role: MemberRole; timezone: string };
 
-/** The circumstances of a request. */
-export type Environment = { now: Date };
+/** The circumstances of a request: the moment, and that moment's date in the household ("YYYY-MM-DD"). */
+export type Environment = { now: Date; today: string };
 
 /** Every resource belongs to exactly one household. */
 type InHousehold = { householdId: string };
@@ -31,12 +35,20 @@ type InHousehold = { householdId: string };
 export type PolicyResources = {
   "household.read": InHousehold;
   "household.update": InHousehold;
+  /** Downloading all of the household's data as a file (the Excel report). */
+  "household.export": InHousehold;
+  /** Adding expenses at all (the form). Each one's date is checked with "expense.createOn". */
   "expense.create": InHousehold;
-  "expense.delete": InHousehold;
+  /** Adding an expense dated `spentOn`. */
+  "expense.createOn": InHousehold & { spentOn: string };
+  /** Deleting one expense: who added it, when, and the day it's dated. */
+  "expense.delete": InHousehold & { createdByUserId: string | null; createdAt: Date; spentOn: string };
   "category.manage": InHousehold;
   "recurring.manage": InHousehold;
   "asset.manage": InHousehold;
   "goal.manage": InHousehold;
+  /** Taking money out of a goal: `ownerUserId` is whose goal it is (null = nobody's). */
+  "goal.withdraw": InHousehold & { ownerUserId: string | null };
   "bill.manage": InHousehold;
   "task.manage": InHousehold;
   /** Giving a task or a bill to a member: `role` is the role of the member it's given to. */
@@ -64,19 +76,52 @@ const isEditor = (subject: Subject) => subject.role === "owner" || subject.role 
 /** Roles that can be handed out by invite or role change. Ownership never is. */
 const isGrantableRole = (role: MemberRole) => role !== "owner";
 
+const monthIndex = (isoDate: string) => {
+  const [year, month] = isoDate.split("-").map(Number);
+  return year * 12 + month - 1;
+};
+
+/**
+ * Past months close for changes: a month stays open until the end of the month after it, so in
+ * December both November and December are open, and October is closed. Keeps past reports stable.
+ */
+export const isMonthOpen = (isoDate: string, today: string) => monthIndex(today) - monthIndex(isoDate) <= 1;
+
+/** The first day an editor can still add or delete expenses on (the 1st of last month), for date pickers. */
+export function firstOpenDay(today: string) {
+  const index = monthIndex(today) - 1;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}-01`;
+}
+
+/** How long anyone who can edit may delete an expense someone else added: time to fix a mistake. */
+export const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 // ── The rules ────────────────────────────────────────────────────────────────
 // The mapped type makes TypeScript check that every action has a rule, with the right resource type.
 
 const RULES: { [A in Action]: Rule<A> } = {
   "household.read": () => true,
   "household.update": isOwner,
+  // Stricter than reading: a file is a copy that leaves the app (and can't be taken back when
+  // someone leaves the household), so only the people who manage the money take one.
+  "household.export": isEditor,
 
   "expense.create": isEditor,
-  "expense.delete": isEditor,
+  // The owner can still correct a closed month; editors only change open ones.
+  "expense.createOn": (subject, item, env) => isOwner(subject) || (isEditor(subject) && isMonthOpen(item.spentOn, env.today)),
+  // Editors delete in open months only, and only what they added themselves, or anyone's entry
+  // in its first 24 hours (to fix a mistake). The owner may delete anything.
+  "expense.delete": (subject, item, env) =>
+    isOwner(subject) ||
+    (isEditor(subject) &&
+      isMonthOpen(item.spentOn, env.today) &&
+      (item.createdByUserId === subject.userId || env.now.getTime() - item.createdAt.getTime() < UNDO_WINDOW_MS)),
   "category.manage": isEditor,
   "recurring.manage": isEditor,
   "asset.manage": isEditor,
   "goal.manage": isEditor,
+  // Anyone who edits may add to a goal; taking money out is for the goal's owner (or the household's).
+  "goal.withdraw": (subject, item) => isOwner(subject) || (isEditor(subject) && item.ownerUserId === subject.userId),
   "bill.manage": isEditor,
   "task.manage": isEditor,
   // Reminders go to whoever a task is for, so it can only be for someone who can act on it.
@@ -110,7 +155,8 @@ export function can<A extends Action>(subject: Subject | null | undefined, actio
   if (!rule) return false;
   const target = resource ?? ({ householdId: subject.householdId } as PolicyResources[A]);
   if (target.householdId !== subject.householdId) return false;
-  return rule(subject, target, { now: new Date() });
+  const now = new Date();
+  return rule(subject, target, { now, today: todayIn(subject.timezone) });
 }
 
 /** Thrown when a policy check fails. Pages never offer such an action, so reaching this means a crafted request. */

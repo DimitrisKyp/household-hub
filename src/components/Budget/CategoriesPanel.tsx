@@ -82,7 +82,7 @@ function CategoryRow({ item, canEdit }: { item: CategoryListItem; canEdit: boole
           </p>
         </div>
         {canEdit ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <form action={limitAction} className="flex items-center gap-2">
               <input type="hidden" name="categoryId" value={item.id} />
               <label className="sr-only" htmlFor={`limit-${item.id}`}>
@@ -117,8 +117,8 @@ function ArchivedRow({ item }: { item: ArchivedCategoryItem }) {
   return (
     <li className="rounded-xl border border-white/5 px-4 py-2">
       <div className="flex items-center justify-between gap-3">
-        <span className="truncate text-sm text-slate-400">{item.name}</span>
-        <div className="flex items-center gap-2">
+        <span className="min-w-0 truncate text-sm text-slate-400">{item.name}</span>
+        <div className="flex shrink-0 items-center gap-2">
           <ArchiveButton item={item} archive={false} onResult={action} />
           <DeleteButton item={item} onResult={deleteAction} />
         </div>

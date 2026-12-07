@@ -120,8 +120,12 @@ test("the daily job needs its secret, alerts the right people once, and survives
     { email: "owner@e2e.test", title: "Car insurance" },
   ]);
 
-  // Running again sends nothing new.
-  expect((await (await runJob(request)).json()).notifications).toBe(0);
+  // Running again sends no new alerts, but tries the failed emails again: they aren't lost.
+  const second = await (await runJob(request)).json();
+  expect(second.notifications).toBe(0);
+  expect(second.emailErrors).toBe(2);
+  const pending = await sql(`SELECT count(*)::int AS n FROM notification WHERE type = 'reminder' AND emailed_at IS NULL`);
+  expect(pending.rows).toEqual([{ n: 2 }]);
 
   await page.goto("/");
   await page.getByRole("button", { name: /^Alerts/ }).click();

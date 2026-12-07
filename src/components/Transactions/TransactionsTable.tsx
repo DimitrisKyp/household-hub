@@ -14,6 +14,8 @@ export type TransactionRow = {
   paidByName: string | null;
   dayLabel: string;
   amountLabel: string;
+  /** Whether the current user may delete this one (the "expense.delete" policy rule). */
+  canDelete: boolean;
 };
 
 /** key: what the column sorts by (null: not sortable). labelKey: under "table" in the transactions messages. */
@@ -85,9 +87,11 @@ type TransactionsTableProps = {
   filters: TransactionFilters;
   pageCount: number;
   canEdit: boolean;
+  /** Explain under the table which entries an editor may delete (owners may delete any). */
+  showDeleteRules: boolean;
 };
 
-export default function TransactionsTable({ rows, filters, pageCount, canEdit }: TransactionsTableProps) {
+export default function TransactionsTable({ rows, filters, pageCount, canEdit, showDeleteRules }: TransactionsTableProps) {
   const t = useTranslations("transactions");
   if (!rows.length) {
     return <p className="rounded-xl border border-white/5 bg-white/5 px-4 py-6 text-center text-sm text-slate-400">{t("table.empty")}</p>;
@@ -95,7 +99,7 @@ export default function TransactionsTable({ rows, filters, pageCount, canEdit }:
 
   return (
     <>
-      <div className="overflow-x-auto rounded-xl border border-white/10">
+      <div className="relative overflow-x-auto rounded-xl border border-white/10">
         <table className="w-full min-w-[40rem] text-sm">
           <thead className="bg-white/5 text-xs text-slate-400">
             <tr>
@@ -119,7 +123,11 @@ export default function TransactionsTable({ rows, filters, pageCount, canEdit }:
                 <td className="px-3 py-2.5 text-right font-semibold whitespace-nowrap text-rose-200">{row.amountLabel}</td>
                 {canEdit ? (
                   <td className="px-3 py-2.5 text-right">
-                    <DeleteExpenseButton id={row.id} title={expenseName(row.title, row.categoryName)} />
+                    {row.canDelete ? (
+                      <DeleteExpenseButton id={row.id} title={expenseName(row.title, row.categoryName)} />
+                    ) : (
+                      <span className="text-xs text-slate-500">{t("table.locked")}</span>
+                    )}
                   </td>
                 ) : null}
               </tr>
@@ -127,6 +135,7 @@ export default function TransactionsTable({ rows, filters, pageCount, canEdit }:
           </tbody>
         </table>
       </div>
+      {showDeleteRules ? <p className="mt-3 text-xs leading-5 text-slate-400">{t("table.deleteRules")}</p> : null}
       <Pagination filters={filters} pageCount={pageCount} />
     </>
   );

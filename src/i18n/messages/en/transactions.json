@@ -56,6 +56,8 @@
     "pageOf": "Page {page} of {pageCount}",
     "delete": "Delete",
     "deleteItem": "Delete {title}",
-    "confirmDelete": "Delete {title}?"
+    "confirmDelete": "Delete {title}?",
+    "locked": "Locked",
+    "deleteRules": "You can delete expenses you added, and anyone's within 24 hours of it being added. A month closes for changes at the end of the following month. The owner can change anything."
   }
 }

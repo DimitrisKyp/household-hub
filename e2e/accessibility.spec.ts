@@ -5,7 +5,7 @@ import { expect, test } from "./fixtures.ts";
 import { resetHousehold, sql } from "./helpers/db.ts";
 import { today } from "./helpers/dates.ts";
 
-// Automated WCAG 2.1 A/AA checks (axe-core) on every page, in both themes. axe finds about a third
+// Automated WCAG 2.2 A/AA checks plus axe's best practices (axe-core) on every page, in both themes. axe finds about a third
 // of real accessibility problems (contrast, names, labels, landmarks, ARIA misuse); keyboard use
 // and screen-reader wording are covered by the other tests and by hand.
 const APP_PAGES = [
@@ -22,10 +22,19 @@ const APP_PAGES = [
 ];
 const PUBLIC_PAGES = ["/sign-in", "/sign-up", "/forgot-password"];
 
+// Opens an app page and waits for the page itself: a slow page first shows the loading skeleton
+// (src/app/(app)/loading.tsx), which has no <main> or <h1>, and checking that would be flaky.
+async function openAppPage(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.getByRole("main")).toBeVisible();
+}
+
 const setTheme = (context: BrowserContext, theme: string) => context.addCookies([{ name: "theme", value: theme, url: BASE_URL }]);
 
 async function violations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
   // Readable failure output: rule, impact and the first few offending elements.
   return results.violations.map(
     v =>
@@ -56,7 +65,7 @@ for (const theme of ["dark", "light"]) {
 
     test("app pages have no detectable WCAG A/AA problems", async ({ page }) => {
       for (const path of APP_PAGES) {
-        await page.goto(path);
+        await openAppPage(page, path);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         expect.soft(await violations(page), path).toEqual([]);
       }
@@ -81,6 +90,51 @@ for (const theme of ["dark", "light"]) {
     });
   });
 }
+
+/** Elements that stick out past the right edge without a scrollable box of their own around them. */
+const overflowing = (page: Page) =>
+  page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const scrolls = (el: Element | null): boolean => {
+      for (let node = el; node && node.tagName !== "MAIN"; node = node.parentElement) {
+        if (/(auto|scroll)/.test(getComputedStyle(node).overflowX)) return true;
+      }
+      return false;
+    };
+    return Array.from(document.querySelectorAll("body *"))
+      .filter(el => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.right > width + 1 && !scrolls(el.parentElement);
+      })
+      .slice(0, 3)
+      .map(el => `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}"`);
+  });
+
+// WCAG 1.4.10 Reflow: usable at 320 CSS pixels wide (a 1280 px screen zoomed to 400%) without
+// scrolling sideways. Wide tables may scroll inside their own box.
+test("pages reflow at 320 px wide", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of APP_PAGES) {
+    await openAppPage(page, path);
+    const scroller = page.locator("#content > div").first();
+    expect.soft(await scroller.evaluate(el => el.scrollWidth - el.clientWidth), `${path} scrolls sideways`).toBeLessThanOrEqual(1);
+    expect.soft(await overflowing(page), path).toEqual([]);
+  }
+});
+
+test.describe("signed out at 320 px", () => {
+  test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 320, height: 640 } });
+
+  test("public pages reflow", async ({ page }) => {
+    for (const path of PUBLIC_PAGES) {
+      await page.goto(path);
+      expect
+        .soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path)
+        .toBeLessThanOrEqual(1);
+      expect.soft(await overflowing(page), path).toEqual([]);
+    }
+  });
+});
 
 test("the breakdown drawer is a real modal dialog", async ({ page }) => {
   await page.goto("/");

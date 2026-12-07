@@ -25,6 +25,7 @@ export default function ExpenseTrackerPanel({
   members,
   currentUserId,
   today,
+  firstDay,
   canEdit,
   onOpenBreakdown,
   recentExpenses = [],
@@ -33,7 +34,15 @@ export default function ExpenseTrackerPanel({
   // Optimistic UI: a new expense is listed while the server saves it.
   const t = useTranslations("dashboard");
   const locale = useLocale();
-  const { items: recent, showPending } = usePendingExpenses({ recentExpenses, categories, members, today, currency, locale });
+  const { items: recent, showPending } = usePendingExpenses({
+    recentExpenses,
+    categories,
+    members,
+    today,
+    firstDay,
+    currency,
+    locale,
+  });
 
   let body: ReactNode;
   if (!canEdit) {
@@ -50,7 +59,14 @@ export default function ExpenseTrackerPanel({
     );
   } else {
     body = (
-      <AddExpenseForm categories={categories} members={members} currentUserId={currentUserId} today={today} onSubmitting={showPending} />
+      <AddExpenseForm
+        categories={categories}
+        members={members}
+        currentUserId={currentUserId}
+        today={today}
+        firstDay={firstDay}
+        onSubmitting={showPending}
+      />
     );
   }
 

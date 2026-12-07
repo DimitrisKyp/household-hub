@@ -70,6 +70,10 @@ export default defineConfig({
         NEWS_FEED_URL: `${MARKET_STUB_URL}/news.xml`,
         NEWS_SOURCE_NAME: "Test News",
         RATES_API_URL: `${MARKET_STUB_URL}/rates`,
+        PWNED_PASSWORDS_URL: `${MARKET_STUB_URL}/pwned/range/`,
+        // Made-up keys, so "Continue with Google" shows (e2e/google-sign-in.spec.ts).
+        GOOGLE_CLIENT_ID: "e2e-google-client-id",
+        GOOGLE_CLIENT_SECRET: "e2e-google-client-secret",
         // Short, so the tests can see a refresh fail and stale data being shown.
         MARKET_CACHE_SECONDS: "2",
         // Every test request comes from one address; don't let the telemetry rate limit get in the way.

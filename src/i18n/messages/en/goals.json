@@ -73,7 +73,8 @@
     "resumed": "{name} resumed.",
     "paused": "{name} paused.",
     "completed": "{name} marked as completed.",
-    "deleted": "{name} deleted."
+    "deleted": "{name} deleted.",
+    "withdrawNotAllowed": "Only the goal's owner or the household owner can take money out of this goal."
   },
   "view": {
     "saveAbout": "Save about {amount} a month to reach it by {date}.",

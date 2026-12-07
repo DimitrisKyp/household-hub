@@ -11,7 +11,7 @@ import { useDismiss } from "@/hooks/useDismiss";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { useTranslations } from "@/i18n/client";
 import { markAllNotificationsReadAction, openNotificationAction } from "@/lib/actions/notifications";
-import { signalUnreadChanged, UNREAD_CHANGED_EVENT } from "@/lib/unread-signal";
+import { refreshUnread, subscribeUnread } from "@/lib/unread-store";
 
 // A word next to each notification (types.*), so the kind never depends on colour alone.
 // Partial<Record<string, …>>: any type string may be looked up, and the result may be undefined.
@@ -87,7 +87,7 @@ export default function NotificationsMenu({ unreadCount = 0 }: { unreadCount?: n
   const t = useTranslations("notifications");
   const common = useTranslations("common");
   const router = useRouter();
-  const unread = useUnreadCount(unreadCount, "/");
+  const unread = useUnreadCount(unreadCount);
   const [open, setOpen] = useState(false);
   // null while loading the first time; "error" if that failed. A union of the three states, so
   // TypeScript makes every use check which one it has (Array.isArray, === "error").
@@ -112,20 +112,16 @@ export default function NotificationsMenu({ unreadCount = 0 }: { unreadCount?: n
     }
   }, []);
 
-  // A fresh list each time it opens (see the bell's onClick), and again when a notification
-  // arrives (or is read) while it's open.
-  useEffect(() => {
-    if (!open) return undefined;
-    window.addEventListener(UNREAD_CHANGED_EVENT, load);
-    return () => window.removeEventListener(UNREAD_CHANGED_EVENT, load);
-  }, [open, load]);
+  // A fresh list each time it opens (see the bell's onClick), and again when the unread count
+  // changes while it's open (a notification arrived, or was read here or on another device).
+  useEffect(() => (open ? subscribeUnread(() => void load()) : undefined), [open, load]);
 
   const openItem = (id: string) =>
     startTransition(async () => {
       const formData = new FormData();
       formData.set("notificationId", id);
       const { link } = await openNotificationAction(formData);
-      signalUnreadChanged();
+      void refreshUnread();
       if (link) {
         setOpen(false);
         router.push(link);
@@ -135,11 +131,10 @@ export default function NotificationsMenu({ unreadCount = 0 }: { unreadCount?: n
   const markAllRead = () =>
     startTransition(async () => {
       await markAllNotificationsReadAction();
-      signalUnreadChanged();
+      void refreshUnread();
     });
 
   const label = common("nav.alerts");
-  const shownUnread = Array.isArray(items) ? items.filter(item => !item.readAt).length : unread;
 
   let body: ReactNode;
   if (items === null) body = <p className="px-1 py-3 text-sm text-slate-400">{t("loading")}</p>;
@@ -171,7 +166,7 @@ export default function NotificationsMenu({ unreadCount = 0 }: { unreadCount?: n
         aria-label={unread > 0 ? common("nav.unreadLabel", { label, count: unread }) : label}
         title={unread > 0 ? common("nav.unreadTitle", { label, count: unread }) : label}
         onClick={() => {
-          if (!open) load();
+          if (!open) void load();
           setOpen(!open);
         }}
         className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition hover:text-white ${
@@ -203,10 +198,10 @@ export default function NotificationsMenu({ unreadCount = 0 }: { unreadCount?: n
                 {t("metaTitle")}
               </h2>
               {Array.isArray(items) && items.length ? (
-                <p className="text-xs text-slate-400">{shownUnread ? t("latest.unread", { count: shownUnread }) : t("latest.allRead")}</p>
+                <p className="text-xs text-slate-400">{unread ? t("latest.unread", { count: unread }) : t("latest.allRead")}</p>
               ) : null}
             </div>
-            {shownUnread > 0 && Array.isArray(items) ? (
+            {unread > 0 && Array.isArray(items) ? (
               <button
                 type="button"
                 onClick={markAllRead}

@@ -22,7 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TransactionsPage({ searchParams }: PageProps<"/transactions">) {
   const ctx = await requireHousehold();
   const { currency, timezone } = ctx;
-  const canEdit = can(ctx.subject, "expense.delete");
+  // May change expenses at all (the Delete column); each row then says if it can go (canDelete).
+  const canEdit = can(ctx.subject, "expense.create");
   const today = todayIn(timezone);
   const filters = parseTransactionFilters(await searchParams, { today });
   const [locale, t] = await Promise.all([getLocale(), getTranslations("transactions")]);
@@ -42,6 +43,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
     paidByName: row.paidByName,
     dayLabel: day(row.spentOn),
     amountLabel: formatMoney(row.amount, currency, locale),
+    canDelete: row.canDelete,
   }));
 
   let rangeLabel = t("range.all");
@@ -82,7 +84,13 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
           </Panel>
 
           <Panel title={t("resultsPanel.title")} subtitle={t("resultsPanel.subtitle")}>
-            <TransactionsTable rows={rows} filters={filters} pageCount={pageCount} canEdit={canEdit} />
+            <TransactionsTable
+              rows={rows}
+              filters={filters}
+              pageCount={pageCount}
+              canEdit={canEdit}
+              showDeleteRules={ctx.subject.role === "editor"}
+            />
           </Panel>
         </main>
       </div>

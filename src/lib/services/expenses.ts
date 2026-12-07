@@ -9,11 +9,11 @@ import { category, expense, user } from "@/db/schema";
 import { expenseName, NO_EXPENSE_TITLE, todayIn } from "@/lib/format";
 import { UUID_PATTERN } from "@/lib/forms";
 import { announce, liveMessage } from "@/lib/live";
-import { authorize } from "@/lib/policy";
+import { authorize, can } from "@/lib/policy";
 import type { TransactionFilters, TransactionSort } from "@/lib/transaction-filters";
 import { isoDate, money, text } from "@/lib/validation";
 import { findCategory } from "@/lib/services/categories";
-import { allFieldErrors, invalid, notFound, ok, parseInput, type ServiceContext, type ServiceResult } from "@/lib/services/core";
+import { allFieldErrors, conflict, invalid, notFound, ok, parseInput, type ServiceContext, type ServiceResult } from "@/lib/services/core";
 import { findMemberRole } from "@/lib/services/members";
 import { checkBudgetAlert } from "@/lib/services/notifications";
 
@@ -32,24 +32,39 @@ export async function firstExpenseDate(ctx: ServiceContext): Promise<string | nu
   return row?.first ?? null;
 }
 
+/** What the "expense.delete" rule looks at, selected with every list of expenses. */
+const deleteAttributes = { createdByUserId: expense.createdByUserId, createdAt: expense.createdAt, spentOn: expense.spentOn };
+
+/**
+ * Adds `canDelete` to each row: whether the current user may delete it (lib/policy.ts), so the
+ * pages show a Delete button only where it would work. The service checks again on delete.
+ */
+function withCanDelete<Row extends { createdByUserId: string | null; createdAt: Date; spentOn: string }>(ctx: ServiceContext, rows: Row[]) {
+  return rows.map(({ createdByUserId, createdAt, ...row }) => ({
+    ...row,
+    canDelete: can(ctx.subject, "expense.delete", { householdId: ctx.householdId, createdByUserId, createdAt, spentOn: row.spentOn }),
+  }));
+}
+
 /** Expenses with spent_on in [from, to), newest first, with category and payer names. */
 export async function listExpenses(ctx: ServiceContext, { from, to }: DateRange) {
   authorize(ctx.subject, "household.read");
-  return db
+  const rows = await db
     .select({
       id: expense.id,
       title: expense.title,
       amount: expense.amount,
-      spentOn: expense.spentOn,
       categoryId: expense.categoryId,
       categoryName: category.name,
       paidByName: user.name,
+      ...deleteAttributes,
     })
     .from(expense)
     .innerJoin(category, eq(category.id, expense.categoryId))
     .leftJoin(user, eq(user.id, expense.paidByUserId))
     .where(and(eq(expense.householdId, ctx.householdId), gte(expense.spentOn, from), lt(expense.spentOn, to)))
     .orderBy(desc(expense.spentOn), desc(expense.createdAt));
+  return withCanDelete(ctx, rows);
 }
 
 export const TRANSACTIONS_PAGE_SIZE = 25;
@@ -90,9 +105,9 @@ export async function searchExpenses(ctx: ServiceContext, filters: TransactionFi
       id: expense.id,
       title: expense.title,
       amount: expense.amount,
-      spentOn: expense.spentOn,
       categoryName: category.name,
       paidByName: user.name,
+      ...deleteAttributes,
     })
     .from(expense)
     .innerJoin(category, eq(category.id, expense.categoryId))
@@ -102,7 +117,7 @@ export async function searchExpenses(ctx: ServiceContext, filters: TransactionFi
     .limit(TRANSACTIONS_PAGE_SIZE)
     .offset((filters.page - 1) * TRANSACTIONS_PAGE_SIZE);
 
-  return { rows, count: summary.count, total: Math.round(summary.total * 100) / 100 };
+  return { rows: withCanDelete(ctx, rows), count: summary.count, total: Math.round(summary.total * 100) / 100 };
 }
 
 /**
@@ -191,6 +206,11 @@ export async function createExpense(ctx: ServiceContext, input: ExpenseInput): P
   // `failed` covers both other checks; repeating them lets TypeScript narrow `parsed` and `found`.
   if (failed || !parsed.ok || !found) return failed ?? invalid({});
   const values = parsed.data;
+  // Step 3 of core.ts: the rule that needs the input's attributes. A closed month is something the
+  // person can fix (pick another date), so it's a message on the field, not an error.
+  if (!can(ctx.subject, "expense.createOn", { householdId: ctx.householdId, spentOn: values.spentOn })) {
+    return invalid({ spentOn: { key: "actions.monthClosed" } });
+  }
 
   await db.insert(expense).values({
     householdId: ctx.householdId,
@@ -217,17 +237,26 @@ export async function createExpense(ctx: ServiceContext, input: ExpenseInput): P
   return ok({ name, amount: values.amount });
 }
 
-/** Deletes one of the household's expenses. */
+/** Deletes one of the household's expenses, if the policy allows it for this one (lib/policy.ts). */
 export async function deleteExpense(ctx: ServiceContext, expenseId: string): Promise<ServiceResult> {
-  // Checked before the lookup, so someone who may not delete can't probe which ids exist.
-  authorize(ctx.subject, "expense.delete");
+  // Checked before the lookup, so a viewer can't probe which ids exist.
+  authorize(ctx.subject, "expense.create");
   const gone = notFound("actions.notFound");
   if (!UUID_PATTERN.test(expenseId)) return gone;
 
   // Scoped to the household in SQL too: an id from another household simply isn't found.
+  const [found] = await db
+    .select({ id: expense.id, title: expense.title, categoryId: expense.categoryId, ...deleteAttributes })
+    .from(expense)
+    .where(and(eq(expense.id, expenseId), eq(expense.householdId, ctx.householdId)));
+  if (!found) return gone;
+  // The page only offers Delete where this passes, but time moves on: the 24 hours or the month
+  // can run out while the page is open. So a denial here is a message, not a ForbiddenError.
+  if (!can(ctx.subject, "expense.delete", { householdId: ctx.householdId, ...found })) return conflict("actions.deleteNotAllowed");
+
   const [removed] = await db
     .delete(expense)
-    .where(and(eq(expense.id, expenseId), eq(expense.householdId, ctx.householdId)))
+    .where(and(eq(expense.id, found.id), eq(expense.householdId, ctx.householdId)))
     .returning({ title: expense.title, categoryId: expense.categoryId });
   if (!removed) return gone;
   let title = removed.title;

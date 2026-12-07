@@ -1,46 +1,35 @@
 # Household Hub TODO
 
+Finished items move to DONE.md.
+
 ## Live site
 
 Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel + Supabase").
 
-- [ ] Make the first backup (README, "Backups"), then one now and then: free Supabase has none.
-- [ ] **Apply migration `0007_task_due_required` to the production database** before (or with)
-      the deploy of the reminders calendar. It gives old undated tasks today's date, then makes
-      the due date required; the new code expects every task to have one.
-
 ## Features
 
 - [ ] **Reminder emails aren't arriving.** The sending code is in place (`/api/cron/reminders` →
-      `src/lib/email.ts`); check where delivery stops:
+      `src/lib/email.ts`), and failed emails are now retried (DONE.md). Check where delivery stops (the cron log's `emailErrors` > 0 means SMTP is rejecting):
   - [ ] `CRON_SECRET` is set for the Production environment in Vercel, and the cron log shows
         `reminders_sent`.
   - [ ] Call it by hand: `curl -H "Authorization: Bearer <CRON_SECRET>" https://nestestia.com/api/cron/reminders`.
   - [ ] The sending domain is verified in Resend; check the spam folder.
   - [ ] Remember: an email goes out once, in the remind window or on the due date, and only for
         bills with "Set a reminder" on.
-- [ ] **Import / export a household's data**: a backup users can download, and a way to move it
-      to another account.
 
 ## Learning goals
 
 Practise each one on this app, so it ends up in the code, not only in notes.
 
-### Security
-
-- [ ] **Authentication:** sessions vs tokens, cookies, CSRF / XSS, password handling, OAuth, and
-      the common pitfalls.
-- [ ] **Permissions with ABAC:** model policies from user, resource and environment attributes,
-      and enforce them on the server, not only in the UI.
-
 ### Frontend quality
 
 - [ ] **Performance:** measure and fix Core Web Vitals (LCP, INP, CLS); profile React re-renders
       and know when and how to fix them.
+  - [ ] Check real users' `web_vital` telemetry in production once there is traffic.
 - [ ] **Accessibility:** audit against WCAG, test with a screen reader, write accessible
       components by default.
-- [ ] **Complex state:** choose the right kind (local, context, server, URL, store) and keep it
-      predictable.
+  - [ ] By hand: a pass with a screen reader (NVDA on Windows, VoiceOver on a phone) through
+        sign-up, adding an expense, the breakdown drawer and the transactions table.
 
 ### AI features
 
@@ -91,6 +80,10 @@ For the move to a real server later (VPS + Coolify + own domain).
 - [ ] **Logs:** analytics and errors are JSON lines in the app's output (`"event":"server_error"`,
       `"page_view"`, `"web_vital"`, `"client_error"`). Keep Coolify's log retention long enough to
       look back, or forward them (e.g. to Sentry for errors, Plausible for visits) from `src/lib/telemetry.ts`.
+
+- [ ] **Per-IP limits trust the first `X-Forwarded-For` entry** (`src/lib/request.ts`). Fine on
+      Vercel and behind Traefik (both replace the header); behind a proxy that appends to it instead,
+      the client could fake its address. Check which one the real server's proxy does.
 
 ### Fine for one server, revisit if the app grows
 

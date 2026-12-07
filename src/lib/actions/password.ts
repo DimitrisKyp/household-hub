@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/dal";
 import { sendPasswordChangedEmail, siteUrl } from "@/lib/email";
 import { getTranslations } from "@/i18n/server";
 import { EMAIL_COOLDOWN_MS, EMAIL_PATTERN, field, passwordField, type FormState } from "@/lib/forms";
-import { translatedPasswordErrors } from "@/lib/password-errors";
+import { breachedPasswordError, translatedPasswordErrors } from "@/lib/password-errors";
 import { clientIp } from "@/lib/request";
 import { blockedFor, clearAttempts, countAttempt, isTooSoon, LIMITS, tooManyMessage, withMinimumDuration } from "@/lib/throttle";
 
@@ -59,6 +59,8 @@ export async function resetPasswordAction(_previousState: ResetPasswordState, fo
   const wait = blockedFor(ipKey, LIMITS.resetPerIp);
   if (wait) return { error: tooManyMessage(wait, t) };
   countAttempt(ipKey, LIMITS.resetPerIp);
+  const breached = await breachedPasswordError(t, password);
+  if (breached) return { errors: { password: breached } };
 
   try {
     // Also signs out every device and (via onPasswordReset) emails a security notice.
@@ -93,6 +95,8 @@ export async function changePasswordAction(_previousState: ChangePasswordState, 
   const userKey = `change-password:${user.id}`;
   const wait = blockedFor(userKey, LIMITS.changePasswordPerUser);
   if (wait) return { error: tooManyMessage(wait, t), signOutOthers };
+  const breached = await breachedPasswordError(t, newPassword);
+  if (breached) return { errors: { newPassword: breached }, signOutOthers };
 
   try {
     // With revokeOtherSessions, every session is deleted and this browser gets a new one.

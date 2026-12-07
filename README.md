@@ -289,6 +289,31 @@ locally).
 If the app shows `ECONNREFUSED ... 5433` errors, the database isn't running. Run
 `npm run db:start`.
 
+## Sign in with Google
+
+"Continue with Google" shows on the sign-in and sign-up pages once `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` are set. To get them (free):
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/), and create a project (top bar,
+   project picker, **New project**, e.g. "Household Hub").
+2. **APIs & Services → OAuth consent screen** (called **Google Auth Platform** in newer consoles):
+   **Get started**, app name "Household Hub", your support email, audience **External**, your
+   contact email. Under **Branding**, add the authorized domain `nestestia.com`. While the app is in
+   **Testing**, only the Google accounts added under **Audience → Test users** can sign in; click
+   **Publish app** when everyone should (the `email`, `profile` and `openid` scopes need no review).
+3. **Clients → Create client** (or **Credentials → Create credentials → OAuth client ID**):
+   type **Web application**, then:
+   - **Authorized JavaScript origins:** `http://localhost:3000` and `https://nestestia.com`
+   - **Authorized redirect URIs:** `http://localhost:3000/api/auth/callback/google` and
+     `https://nestestia.com/api/auth/callback/google`
+4. Copy the **Client ID** and **Client secret** into `.env.local` as `GOOGLE_CLIENT_ID` and
+   `GOOGLE_CLIENT_SECRET`, and restart `npm run dev`. For the live site, add both to Vercel
+   (Settings → Environment Variables, Production) and redeploy.
+
+The redirect URI must match exactly (`http` vs `https`, `www.` or not, no trailing slash), or Google
+shows `redirect_uri_mismatch`. Someone who signs in with Google using the email of an existing,
+confirmed account gets into that account; a new Google user goes on to create their household.
+
 ## Market data on the dashboard
 
 The "Markets & news" panel uses public services that need no API key: ECB exchange rates through

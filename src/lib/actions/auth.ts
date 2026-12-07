@@ -5,11 +5,11 @@
 import { APIError } from "better-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { auth, googleSignInEnabled } from "@/lib/auth";
 import { getMembership, requireUser } from "@/lib/dal";
 import { EMAIL_COOLDOWN_MS, EMAIL_PATTERN, field, passwordField, type FormState } from "@/lib/forms";
 import { createHouseholdWithOwner } from "@/lib/services/households";
-import { translatedPasswordErrors } from "@/lib/password-errors";
+import { breachedPasswordError, translatedPasswordErrors } from "@/lib/password-errors";
 import { checkEmailPath, safeRedirectPath, verificationCallbackPath } from "@/lib/redirects";
 import { clientIp } from "@/lib/request";
 import { blockedFor, clearAttempts, countAttempt, isTooSoon, LIMITS, tooManyMessage, withMinimumDuration } from "@/lib/throttle";
@@ -53,6 +53,8 @@ export async function signUpAction(_previousState: SignUpState, formData: FormDa
   const waitSignUp = blockedFor(ipKey, LIMITS.signUpPerIp);
   if (waitSignUp) return { values, error: tooManyMessage(waitSignUp, t) };
   countAttempt(ipKey, LIMITS.signUpPerIp);
+  const breached = await breachedPasswordError(t, password);
+  if (breached) return { values, errors: { password: breached } };
 
   let result;
   try {
@@ -135,6 +137,26 @@ export async function signInAction(_previousState: SignInState, formData: FormDa
   const locale = signedIn?.user ? await savedLocale(signedIn.user.id) : null;
   if (locale) await rememberLocale(locale);
   redirect(next);
+}
+
+/**
+ * "Continue with Google": sends the browser to Google. Better Auth sets a short-lived cookie with
+ * the state and PKCE verifier, and /api/auth/callback/google checks both when Google sends it back.
+ * A new account goes on to create its household; an error comes back as /sign-in?error=<code>.
+ */
+export async function signInWithGoogleAction(formData: FormData) {
+  if (!googleSignInEnabled) redirect("/sign-in");
+  const result = await auth.api.signInSocial({
+    body: {
+      provider: "google",
+      callbackURL: safeRedirectPath(formData.get("next")),
+      newUserCallbackURL: "/onboarding",
+      errorCallbackURL: "/sign-in",
+    },
+    headers: await headers(),
+  });
+  if (!result.url) redirect("/sign-in?error=google");
+  redirect(result.url);
 }
 
 export async function resendVerificationAction(

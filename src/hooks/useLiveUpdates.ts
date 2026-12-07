@@ -1,7 +1,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LiveMessage } from "@/lib/live";
-import { signalUnreadChanged } from "@/lib/unread-signal";
+import { refreshUnread } from "@/lib/unread-store";
 
 export type Toast = { id: number; message: LiveMessage };
 
@@ -52,7 +52,7 @@ export function useLiveUpdates() {
         return;
       }
       if (change.kind === "notifications") {
-        signalUnreadChanged();
+        void refreshUnread();
         return;
       }
       // Your own changes are already on screen (the form's action refreshed the page).
@@ -69,7 +69,7 @@ export function useLiveUpdates() {
       if (!reconnecting) return;
       reconnecting = false;
       refreshSoon();
-      signalUnreadChanged();
+      void refreshUnread();
     });
 
     return () => {

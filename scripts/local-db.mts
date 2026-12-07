@@ -11,7 +11,7 @@
 //                         and write TEST_DATABASE_URL to .env.local
 //
 // Override locations with env vars PG_BIN (PostgreSQL bin folder) and LOCAL_DB_DIR.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -44,13 +44,31 @@ function run(name: string, args: string[], { quiet = false, env }: { quiet?: boo
 
 const isRunning = () => run("pg_ctl", ["status", "-D", DATA_DIR], { quiet: true }) === 0;
 
-function start() {
+/**
+ * Starts the server in a console of its own (detached, hidden). Started from the terminal's
+ * console, it would get that console's Ctrl+C (e.g. when restarting `npm run dev` there) and
+ * shut down, and it would stop when the terminal is closed. Resolves with pg_ctl's exit code
+ * once the server is up (-w waits for it).
+ */
+function startDetached() {
+  return new Promise<number | null>((resolve, reject) => {
+    const child = spawn(exe("pg_ctl"), ["start", "-D", DATA_DIR, "-l", LOG_FILE, "-w"], {
+      detached: true,
+      windowsHide: true,
+      stdio: "ignore",
+    });
+    child.on("error", reject);
+    child.on("exit", resolve);
+  });
+}
+
+async function start() {
   if (!fs.existsSync(DATA_DIR)) {
     console.error("No local database yet. Run: npm run db:init");
     process.exit(1);
   }
   if (isRunning()) return console.log(`Local PostgreSQL already running on port ${PORT}.`);
-  const status = run("pg_ctl", ["start", "-D", DATA_DIR, "-l", LOG_FILE, "-w"], { quiet: true });
+  const status = await startDetached();
   if (status !== 0) {
     console.error(`Failed to start. See log: ${LOG_FILE}`);
     process.exit(1);
@@ -81,7 +99,7 @@ function writeEnvValue(key: string, value: string) {
   fs.writeFileSync(ENV_FILE, lines.filter((l, idx) => l || idx < lines.length - 1).join("\n") + "\n");
 }
 
-function init() {
+async function init() {
   if (fs.existsSync(DATA_DIR)) {
     console.error(`A local database already exists at ${DATA_DIR}. Nothing to do.`);
     process.exit(1);
@@ -113,7 +131,7 @@ function init() {
   // Listen only on this machine, on our own port.
   fs.appendFileSync(path.join(DATA_DIR, "postgresql.conf"), `\n# household-hub\nport = ${PORT}\nlisten_addresses = 'localhost'\n`);
 
-  start();
+  await start();
 
   const asSuperuser = (sql: string) =>
     run("psql", ["-h", "localhost", "-p", String(PORT), "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q", "-c", sql], {
@@ -169,7 +187,7 @@ function initTest() {
   console.log(`Test database ${TEST_DB_NAME} is ready (TEST_DATABASE_URL in .env.local). Run: npm run test:e2e`);
 }
 
-const commands: Record<string, () => void> = {
+const commands: Record<string, () => void | Promise<void>> = {
   init,
   "init-test": initTest,
   start,
@@ -184,4 +202,4 @@ if (!command) {
   console.error(`Usage: node scripts/local-db.mts <${Object.keys(commands).join("|")}>`);
   process.exit(1);
 }
-command();
+await command();

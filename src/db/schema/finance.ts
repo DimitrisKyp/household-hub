@@ -320,11 +320,18 @@ export const notification = pgTable(
     // e.g. "budget:<categoryId>:2026-11:90".
     dedupeKey: varchar("dedupe_key", { length: 200 }),
     readAt: timestamp("read_at", { withTimezone: true }),
+    // When it went out by email (reminders only). null = not emailed yet: the daily job keeps
+    // trying for a while, so an email that failed once (mail server down, settings wrong) still goes out.
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   t => [
     uniqueIndex("notification_user_dedupe_uq").on(t.userId, t.dedupeKey),
     index("notification_user_unread_idx").on(t.userId, t.readAt),
+    // Only the reminders still waiting for their email: stays tiny however big the table gets.
+    index("notification_email_pending_idx")
+      .on(t.createdAt)
+      .where(sql`${t.type} = 'reminder' AND ${t.emailedAt} IS NULL`),
     // For deleting a household (ON DELETE CASCADE): the second-biggest table, and the fastest growing.
     index("notification_household_idx").on(t.householdId),
   ],

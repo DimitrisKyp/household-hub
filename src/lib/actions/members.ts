@@ -11,7 +11,7 @@ import { failureState } from "@/lib/action-state";
 import { auth } from "@/lib/auth";
 import { requireHousehold, requireUser } from "@/lib/dal";
 import { field, fields, isUniqueViolation, passwordField, type FormState } from "@/lib/forms";
-import { translatedPasswordErrors } from "@/lib/password-errors";
+import { breachedPasswordError, translatedPasswordErrors } from "@/lib/password-errors";
 import { acceptInviteAsExistingUser, acceptInviteAsNewUser, InviteError } from "@/lib/services/invites";
 import { changeMemberRole, inviteMember, removeMember, resendInvite, revokeInvite, type inviteSchema } from "@/lib/services/members";
 
@@ -68,10 +68,13 @@ export async function acceptInviteWithNewAccountAction(
   const password = passwordField(formData, "password");
 
   const t = await memberMessages();
-  const errors = translatedPasswordErrors(await getTranslations("auth"), password, passwordField(formData, "confirmPassword"));
+  const authT = await getTranslations("auth");
+  const errors = translatedPasswordErrors(authT, password, passwordField(formData, "confirmPassword"));
   if (!values.name) errors.name = t("errors.nameMissing");
   else if (values.name.length > MAX_NAME_LENGTH) errors.name = t("errors.nameTooLong");
   if (Object.keys(errors).length) return { errors, values };
+  const breached = await breachedPasswordError(authT, password);
+  if (breached) return { errors: { password: breached }, values };
 
   let email: string;
   try {

@@ -54,5 +54,27 @@
     "signOutOthers": "Sign out of all other devices",
     "signOutOthersHint": "Recommended if you think someone else knows your password.",
     "submit": "Change password"
+  },
+  "sessions": {
+    "title": "Signed-in devices",
+    "subtitle": "Everywhere you're signed in right now. Sign out any you don't recognise.",
+    "thisDevice": "This device",
+    "device": "{browser} on {os}",
+    "unknown": "Unknown browser",
+    "signedIn": "Signed in {date}",
+    "lastActive": "last active {date}",
+    "signOut": "Sign out",
+    "signOutItem": "Sign out {device}",
+    "signOutOthers_one": "Sign out the other device",
+    "signOutOthers_other": "Sign out all {count} other devices",
+    "onlyThis": "You're only signed in here.",
+    "signedOut": "That device is signed out.",
+    "signedOutOthers_one": "Signed out {count} other device.",
+    "signedOutOthers_other": "Signed out {count} other devices.",
+    "delayNote": "A device you sign out can keep working for up to 5 minutes. If you think someone else knows your password, change it too.",
+    "notFound": "That device is already signed out.",
+    "useSignOut": "To sign out here, use Sign out at the top of the page.",
+    "show_one": "Show the device you're signed in on",
+    "show_other": "Show the {count} devices you're signed in on"
   }
 }

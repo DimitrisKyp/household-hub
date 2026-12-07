@@ -52,7 +52,7 @@ export default async function HeroSection({
     <section className="shrink-0 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 shadow-xl shadow-black/20 backdrop-blur">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:gap-6">
         <div className="shrink-0">
-          <p className="text-2xl font-semibold tracking-[0.35em] text-cyan-300 uppercase xl:text-xl xl:tracking-[0.3em]">Household Hub</p>
+          <h1 className="text-2xl font-semibold tracking-[0.35em] text-cyan-300 uppercase xl:text-xl xl:tracking-[0.3em]">Household Hub</h1>
           <p className="mt-1 text-sm text-slate-400">{monthLabel}</p>
         </div>
 

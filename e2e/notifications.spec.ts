@@ -173,3 +173,18 @@ test.describe("a new member joining through an invite", () => {
     await owner.close();
   });
 });
+
+test("the badge catches up after moving to another page", async ({ page }) => {
+  await sql(`UPDATE notification SET read_at = now() WHERE user_id = $1`, [household.userIds.owner]);
+  await page.goto("/");
+  await expect(alertsLink(page)).toHaveAccessibleName("Alerts");
+  // Straight into the database: no live event, so only the page change can bring it to the badge.
+  await sql(`INSERT INTO notification (household_id, user_id, type, title) VALUES ($1, $2, 'test', 'Quiet arrival')`, [
+    household.householdId,
+    household.userIds.owner,
+  ]);
+  // The bell stays mounted across pages (it's in the layout).
+  await page.getByRole("navigation").getByRole("link", { name: "Finances" }).click();
+  await expect(page).toHaveURL(/\/budget$/);
+  await expect(alertsLink(page)).toHaveAccessibleName("Alerts, 1 unread");
+});

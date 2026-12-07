@@ -88,6 +88,8 @@
     "chooseMember": "Choose a household member.",
     "added": "{title} ({amount}) added.",
     "notFound": "This expense no longer exists.",
-    "deleted": "Expense deleted."
+    "deleted": "Expense deleted.",
+    "monthClosed": "That month is closed for changes. Pick a date from last month or this month, or ask the owner.",
+    "deleteNotAllowed": "You can't delete this expense any more: it's someone else's and over 24 hours old, or its month is closed. Ask the owner."
   }
 }

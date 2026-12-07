@@ -26,6 +26,12 @@ export default async function GoalsPage() {
   const today = todayIn(timezone);
 
   const { forecast, goals, paces } = await loadSavingsForecast(ctx, { today, locale });
+  // Per goal: who may take money out depends on whose goal it is (lib/policy.ts).
+  const canWithdraw = new Set(
+    goals
+      .filter(item => can(ctx.subject, "goal.withdraw", { householdId: ctx.householdId, ownerUserId: item.ownerUserId }))
+      .map(item => item.id),
+  );
   const views = goals.map(item => goalView(item, { currency, today, pace: paces.get(item.id), locale }));
   const open = views.filter(item => item.status !== "completed");
   const completed = views.filter(item => item.status === "completed");
@@ -74,7 +80,7 @@ export default async function GoalsPage() {
             {open.length ? (
               <div className="space-y-3">
                 {open.map(item => (
-                  <GoalCard key={item.id} goal={item} canEdit={canEdit} />
+                  <GoalCard key={item.id} goal={item} canEdit={canEdit} canWithdraw={canWithdraw.has(item.id)} />
                 ))}
               </div>
             ) : (
@@ -86,7 +92,7 @@ export default async function GoalsPage() {
             <Panel title={t("page.completedTitle", { count: completed.length })} subtitle={t("page.completedSubtitle")}>
               <div className="space-y-3">
                 {completed.map(item => (
-                  <GoalCard key={item.id} goal={item} canEdit={canEdit} />
+                  <GoalCard key={item.id} goal={item} canEdit={canEdit} canWithdraw={canWithdraw.has(item.id)} />
                 ))}
               </div>
             </Panel>

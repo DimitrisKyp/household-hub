@@ -1,5 +1,6 @@
-// Stand-in for the news feed and the exchange-rate API during browser tests, so the tests never
-// depend on the internet. `POST /__mode/<ok|empty|fail>` switches how it answers.
+// Stand-in for the news feed, the exchange-rate API and Have I Been Pwned's Pwned Passwords API
+// during browser tests, so the tests never depend on the internet. `POST /__mode/<ok|empty|fail>` switches how it answers.
+import { createHash } from "node:crypto";
 import http from "node:http";
 import { MARKET_STUB_PORT } from "./env.mts";
 
@@ -28,6 +29,19 @@ function rates(table: RateTable, base: string, symbols: string[], date: string) 
   };
 }
 
+/** Passwords the fake Pwned Passwords API knows as breached (e2e/password-breach.spec.ts). */
+const BREACHED_PASSWORDS = ["password123"];
+const sha1 = (text: string) => createHash("sha1").update(text).digest("hex").toUpperCase();
+
+/** Like the real API with Add-Padding: the matching suffixes with their counts, plus fake ones at 0. */
+function pwnedRange(prefix: string) {
+  const lines = BREACHED_PASSWORDS.map(sha1)
+    .filter(hash => hash.startsWith(prefix))
+    .map(hash => `${hash.slice(5)}:${2_000_000}`);
+  for (let i = 0; i < 5; i++) lines.push(`${sha1(`padding-${prefix}-${i}`).slice(5)}:0`);
+  return lines.join("\r\n");
+}
+
 const server = http.createServer((request, response) => {
   const url = new URL(request.url ?? "/", "http://stub");
   const send = (status: number, type: string, body: string) => {
@@ -43,6 +57,8 @@ const server = http.createServer((request, response) => {
   if (url.pathname === "/health") return send(200, "text/plain", "ok");
   if (mode === "fail") return send(503, "text/plain", "unavailable");
 
+  const range = /^\/pwned\/range\/([0-9A-F]{5})$/i.exec(url.pathname);
+  if (range) return send(200, "text/plain", pwnedRange(range[1].toUpperCase()));
   if (url.pathname === "/news.xml") return send(200, "application/rss+xml", mode === "empty" ? EMPTY_FEED : FEED);
   const ratesPath = /^\/rates\/(latest|\d{4}-\d{2}-\d{2})$/.exec(url.pathname);
   if (ratesPath) {

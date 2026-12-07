@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { ColumnPoint } from "@/components/Insights/ColumnChart";
 import CategoryBars from "@/components/Insights/CategoryBars";
 import SavingsForecast from "@/components/Goals/SavingsForecast";
+import ExportForm from "@/components/Insights/ExportForm";
 import ColumnChart from "@/components/Insights/LazyColumnChart";
 import Panel from "@/components/Panel";
 import { dateLocale } from "@/i18n/config";
@@ -15,7 +16,10 @@ import { loadSavingsForecast } from "@/lib/forecast-data";
 import { monthlySpending, spendingByCategory } from "@/lib/services/expenses";
 import { listRecurringItems } from "@/lib/services/recurring";
 import { formatMoney, formatMonth, todayIn } from "@/lib/format";
+import { EXPORT_PERIODS, type ExportPeriod } from "@/lib/export-period";
 import { INSIGHT_RANGES, monthlySeries, parseInsightRange, rangeMonths, topCategories } from "@/lib/insights";
+import { can } from "@/lib/policy";
+import { EXPORT_MAX_EXPENSES } from "@/lib/services/export";
 import { buttonClasses } from "@/components/ui/Button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,7 +52,8 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
   const [locale, t] = await Promise.all([getLocale(), getTranslations("insights")]);
   const money = (amount: number) => formatMoney(amount, currency, locale);
   const today = todayIn(timezone);
-  const rangeKey = parseInsightRange((await searchParams)?.range);
+  const params = (await searchParams) ?? {};
+  const rangeKey = parseInsightRange(params.range);
   const { months, from, to } = rangeMonths(rangeKey, today);
 
   const [spending, categories, recurring, { forecast }] = await Promise.all([
@@ -95,8 +100,19 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
   const rangeLabel = t(`rangesInline.${rangeKey}`);
   const biggest = ranked[0] && ranked[0].id !== "other" ? ranked[0] : null;
 
+  // The export form: owners and editors only (the route and the service check it again).
+  const canExport = can(ctx.subject, "household.export");
+  const exportT = canExport ? await getTranslations("export") : null;
+  const param = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
+  // Only messages the route sends back: a hand-made ?exportError= can't put other text on the page.
+  const exportErrorKey = (["errors.invalidDate", "errors.fromAfterTo", "errors.tooManyRows"] as const).find(
+    key => key === params.exportError,
+  );
+  const exportError = exportT && exportErrorKey ? exportT(exportErrorKey, { max: EXPORT_MAX_EXPENSES.toLocaleString(locale) }) : null;
+  const exportPeriod: ExportPeriod = EXPORT_PERIODS.find(key => key === params.period) ?? "thisMonth";
+
   return (
-    <Messages namespaces={["insights", "goals"]}>
+    <Messages namespaces={canExport ? ["insights", "goals", "export"] : ["insights", "goals"]}>
       <div className="h-full overflow-y-auto px-3 py-3 text-white md:px-6">
         <main className="mx-auto flex w-full flex-col gap-4">
           <section className="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-2xl shadow-black/20 backdrop-blur md:p-5">
@@ -189,6 +205,20 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
           <Panel title={t("forecast.title")} subtitle={t("forecast.subtitle")}>
             <SavingsForecast forecast={forecast} />
           </Panel>
+
+          {exportT ? (
+            // The route comes back to #export after an error, so the message is in view.
+            <div id="export" className="scroll-mt-4">
+              <Panel title={exportT("form.title")} subtitle={exportT("form.subtitle")}>
+                <ExportForm
+                  initial={{ period: exportPeriod, from: param(params.from), to: param(params.to) }}
+                  range={rangeKey === "6m" ? null : rangeKey}
+                  error={exportError}
+                  today={today}
+                />
+              </Panel>
+            </div>
+          ) : null}
         </main>
       </div>
     </Messages>

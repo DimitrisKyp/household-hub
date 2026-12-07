@@ -1,4 +1,5 @@
-// Better Auth configuration: email + password accounts stored in our own Postgres.
+// Better Auth configuration: email + password accounts stored in our own Postgres, and "Continue
+// with Google" when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set (README, "Sign in with Google").
 // Server-only: holds the database connection and the auth secret.
 import "server-only";
 import { betterAuth } from "better-auth";
@@ -8,6 +9,19 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { account, session, user, verification } from "@/db/schema";
 import { sendAccountExistsEmail, sendPasswordChangedEmail, sendPasswordResetEmail, sendVerificationEmail, siteUrl } from "@/lib/email";
+
+const google =
+  process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+    ? {
+        clientId: process.env.GOOGLE_CLIENT_ID,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        // Always let them choose which Google account, instead of silently using the last one.
+        prompt: "select_account" as const,
+      }
+    : null;
+
+/** Whether "Continue with Google" is available (its keys are set). */
+export const googleSignInEnabled = google !== null;
 
 export const auth = betterAuth({
   // Reads BETTER_AUTH_SECRET and BETTER_AUTH_URL from the environment.
@@ -56,6 +70,22 @@ export const auth = betterAuth({
     // Clicking the link logs the user in.
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24, // links work for 24 hours
+  },
+  socialProviders: google ? { google } : {},
+  // Where Better Auth sends the browser when something fails before it knows where to (e.g. a
+  // Google callback whose state doesn't match): the sign-in page shows ?error=<code>. Its own
+  // /api/auth/error page is closed (app/api/auth/[...all]/route.ts).
+  onAPIError: { errorURL: "/sign-in" },
+  account: {
+    accountLinking: {
+      enabled: true,
+      // Google has checked that the address is theirs, so signing in with Google using the email of
+      // an existing account signs in to that account (it can then use either way). Only accounts
+      // whose email is already confirmed are linked (Better Auth's requireLocalEmailVerified,
+      // default true): otherwise someone could sign up with another person's email and a password
+      // of their own, wait for that person to arrive with Google, and keep a way in.
+      trustedProviders: ["google"],
+    },
   },
   user: {
     additionalFields: {

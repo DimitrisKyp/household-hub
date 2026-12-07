@@ -22,6 +22,13 @@ const APP_PAGES = [
 ];
 const PUBLIC_PAGES = ["/sign-in", "/sign-up", "/forgot-password"];
 
+// Opens an app page and waits for the page itself: a slow page first shows the loading skeleton
+// (src/app/(app)/loading.tsx), which has no <main> or <h1>, and checking that would be flaky.
+async function openAppPage(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.getByRole("main")).toBeVisible();
+}
+
 const setTheme = (context: BrowserContext, theme: string) => context.addCookies([{ name: "theme", value: theme, url: BASE_URL }]);
 
 async function violations(page: Page) {
@@ -58,7 +65,7 @@ for (const theme of ["dark", "light"]) {
 
     test("app pages have no detectable WCAG A/AA problems", async ({ page }) => {
       for (const path of APP_PAGES) {
-        await page.goto(path);
+        await openAppPage(page, path);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         expect.soft(await violations(page), path).toEqual([]);
       }
@@ -108,7 +115,7 @@ const overflowing = (page: Page) =>
 test("pages reflow at 320 px wide", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const path of APP_PAGES) {
-    await page.goto(path);
+    await openAppPage(page, path);
     const scroller = page.locator("#content > div").first();
     expect.soft(await scroller.evaluate(el => el.scrollWidth - el.clientWidth), `${path} scrolls sideways`).toBeLessThanOrEqual(1);
     expect.soft(await overflowing(page), path).toEqual([]);

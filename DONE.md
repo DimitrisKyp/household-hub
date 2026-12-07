@@ -4,6 +4,8 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ## Live site
 
+- [x] Migration `0009_month_summary` is applied to the production database (the AI month summary's
+      table). (59b7914)
 - [x] Reminder emails: checked the whole path in production. The Vercel cron runs with
       `CRON_SECRET` (reminders created daily at 05:12 UTC), Resend accepts the SMTP login and
       mail from `mail.nestestia.com` (domain verified), and a test email reached the Gmail

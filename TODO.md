@@ -6,10 +6,9 @@ Finished items move to DONE.md.
 
 Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel + Supabase").
 
-- [ ] **AI month summary release:** apply migration `0009_month_summary` to the production
-      database before merging to `main`, and add `GEMINI_API_KEY` (free tier) to Vercel's
-      Production environment variables (without a key the panel stays hidden). README, "AI month
-      summary".
+- [ ] **AI month summary release:** add `GEMINI_API_KEY` (free tier) to Vercel's Production
+      environment variables (without a key the panel stays hidden), then merge the PR to `main`.
+      README, "AI month summary".
 
 ## Features
 

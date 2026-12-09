@@ -9,11 +9,11 @@ import { resetHousehold, sql } from "./helpers/db.ts";
 
 const GOOD_INP_MS = 200;
 const EXPENSES = 300;
-// The "slow phone": 4x slower than a machine that runs cpuBenchmark() in this many ms (a typical
-// GitHub runner). CI runners differ by up to 2x in speed, so a fixed 4x slowdown passed on one and
-// failed on the next with the same code; the slowdown is scaled to the machine instead, as
+// The "slow phone": 4x slower than a machine that runs cpuBenchmark() in this many ms (a GitHub
+// runner measured 60.5). CI runners differ by up to 2x in speed, so a fixed 4x slowdown passed on
+// one and failed on the next with the same code; the slowdown is scaled to the machine instead, as
 // Lighthouse does.
-const REFERENCE_BENCHMARK_MS = 70;
+const REFERENCE_BENCHMARK_MS = 60;
 const PHONE_SLOWDOWN = 4;
 
 /** Median time (ms) of a fixed piece of JavaScript work, unthrottled: how fast this machine is. */

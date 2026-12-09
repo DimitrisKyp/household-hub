@@ -18,6 +18,8 @@ Live at https://nestestia.com on Vercel + Supabase (DEPLOYMENT.md).
       once, in the remind window or on the due date, and only for bills with "Set a reminder" on.
 - [ ] If profile pictures from other sites are allowed, add their hosts to `images.remotePatterns`
       in `next.config.mts` (otherwise `next/image` throws an error).
+- [ ] Connect the site to bank statements
+- [ ] Create mobile app with the same server/database
 
 Moving off Vercel + Supabase to a server of our own isn't planned; if it ever is, the checklist is
 in DEPLOYMENT.md, "Future: moving to a real server".

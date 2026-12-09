@@ -21,6 +21,10 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ### AI features
 
+- [x] **AI assistant on every page:** the chat moved from Insights to an "Ask AI" button in the app
+      layout, and also answers how to use the app from a written guide (tool `app_help`, labels
+      checked against the UI by a test, Greek labels from the message files). It knows the page it's
+      asked on, and the conversation carries on between pages. README, "AI assistant". (4ee2225)
 - [x] **Tool calling and AI interfaces:** "Ask about your household (AI)" on Insights. The model
       answers with read-only tools (spending by month, expense search, budget overview) in a tool
       loop written for both Gemini and Claude. The UI shows each question at once (optimistic, with

@@ -27,7 +27,7 @@ const smallLink =
 export default async function GoalsRemindersPanel({ goals, reminders = [] }: GoalsRemindersPanelProps) {
   const [t, r] = await Promise.all([getTranslations("dashboard"), getTranslations("reminders")]);
   return (
-    <section className="flex flex-col rounded-3xl border border-white/10 bg-white/5 p-5 shadow-xl shadow-black/10 backdrop-blur lg:max-h-[50%] lg:min-h-0 lg:shrink-0">
+    <section className="flex flex-col rounded-3xl border border-white/10 bg-white/5 p-5 shadow-xl shadow-black/10 lg:max-h-[50%] lg:min-h-0 lg:shrink-0">
       <div
         role="region"
         aria-label={`${r("dashboard.title")}, ${t("goals.title")}`}

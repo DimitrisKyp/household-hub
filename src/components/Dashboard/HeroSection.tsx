@@ -49,7 +49,7 @@ export default async function HeroSection({
 }: HeroSectionProps) {
   const t = await getTranslations("dashboard");
   return (
-    <section className="shrink-0 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 shadow-xl shadow-black/20 backdrop-blur">
+    <section className="shrink-0 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 shadow-xl shadow-black/20">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:gap-6">
         <div className="shrink-0">
           <h1 className="text-2xl font-semibold tracking-[0.35em] text-cyan-300 uppercase xl:text-xl xl:tracking-[0.3em]">Household Hub</h1>

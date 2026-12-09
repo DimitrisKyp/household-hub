@@ -274,6 +274,16 @@ up to 900 KB and 2,000 rows. Nothing is saved until you click Import. Owner and 
   import), `src/components/Transactions/StatementImport.tsx`. Tests: `tests/unit/statement-import.test.ts`
   and `e2e/statement-import.spec.ts`.
 
+## Profile photos
+
+**Account → Profile → Choose a photo** takes any picture the browser can open. The browser crops it to
+the middle square and makes it a 256×256 JPEG before sending (`src/components/Account/PhotoForm.tsx`).
+The server accepts only JPEG, PNG or WebP up to 200 KB, checked from the file's first bytes, never
+SVG (`src/lib/services/avatars.ts`). Photos are stored in the database (table `user_avatar`), not in a
+file store. `/api/avatar/<user id>?v=<version>` serves a photo to its owner and the members of their
+household only, and is cached by the browser until the photo changes. Without an uploaded photo, the
+top bar shows the Google profile picture, or the person's initials.
+
 ## Database commands
 
 | Command                | What it does                                                |

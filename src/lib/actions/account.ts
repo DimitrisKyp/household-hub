@@ -15,6 +15,7 @@ import { publish } from "@/lib/live";
 import { isTheme, rememberTheme, type Theme } from "@/lib/preferences";
 import { updateHouseholdSettings, type householdSettingsSchema } from "@/lib/services/households";
 import { saveLocale, saveTheme } from "@/lib/services/users";
+import { removeAvatar, saveAvatar } from "@/lib/services/avatars";
 import type { Locale } from "@/i18n/config";
 
 const MAX_NAME_LENGTH = 100;
@@ -80,4 +81,26 @@ export async function updateHouseholdAction(_previousState: HouseholdFormState, 
   const [result, t] = await Promise.all([updateHouseholdSettings(ctx, values), getTranslations("account")]);
   if (!result.ok) return failureState(t, result, { values });
   return { success: t("household.saved"), values };
+}
+
+export type PhotoState = { error?: string; success?: string };
+
+/** formData: "photo", already cropped and resized by the browser (components/Account/PhotoForm.tsx). */
+export async function uploadPhotoAction(formData: FormData): Promise<PhotoState> {
+  const user = await requireUser();
+  const t = await getTranslations("account");
+  const photo = formData.get("photo");
+  if (!(photo instanceof File)) return { error: t("photo.errors.empty") };
+  const result = await saveAvatar(user.id, photo);
+  if (!result.ok) return { error: result.code === "invalid" ? t("photo.errors.type") : t(result.message.key) };
+  revalidatePath("/", "layout");
+  return { success: t("photo.saved") };
+}
+
+export async function removePhotoAction(): Promise<PhotoState> {
+  const user = await requireUser();
+  const t = await getTranslations("account");
+  await removeAvatar(user.id);
+  revalidatePath("/", "layout");
+  return { success: t("photo.removed") };
 }

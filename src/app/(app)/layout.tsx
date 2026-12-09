@@ -11,6 +11,7 @@ import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { aiModel } from "@/lib/ai";
 import { requireHousehold } from "@/lib/dal";
+import { avatarUrl } from "@/lib/services/avatars";
 import { can } from "@/lib/policy";
 import { monthSummary } from "@/lib/services/recurring";
 import { formatMoney } from "@/lib/format";
@@ -24,11 +25,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Redirects to /sign-in (no valid session) or /onboarding (no household).
   const ctx = await requireHousehold();
   const { user, householdName, role, currency, timezone } = ctx;
-  const [t, locale, { net }, unreadCount] = await Promise.all([
+  const [t, locale, { net }, unreadCount, uploadedPhoto] = await Promise.all([
     getTranslations("common"),
     getLocale(),
     monthSummary(ctx),
     unreadNotificationCount(ctx),
+    avatarUrl(user.id),
   ]);
   const ai = aiModel();
   const dateLabel = new Intl.DateTimeFormat(dateLocale(locale), {
@@ -65,7 +67,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                   balanceNegative={net < 0}
                   dateLabel={dateLabel}
                   unreadCount={unreadCount}
-                  currentUser={{ name: user.name, avatarUrl: user.image ?? null, role, householdName }}
+                  currentUser={{ name: user.name, avatarUrl: uploadedPhoto ?? user.image ?? null, role, householdName }}
                 />
               </div>
             </div>

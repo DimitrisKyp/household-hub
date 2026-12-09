@@ -23,7 +23,11 @@ export default function ProfileForm({ name, email }: { name: string; email: stri
         defaultValue={state.values?.name}
         error={state.errors?.name}
       />
-      <TextField id="profile-email" label={t("profile.email")} value={email} readOnly disabled hint={t("profile.emailHint")} />
+      {/* Can't be changed, so a line of text rather than a greyed-out field. */}
+      <p className="text-sm text-slate-300">
+        <span className="text-slate-400">{t("profile.email")}:</span> <span className="break-all text-white">{email}</span>
+        <span className="block text-xs text-slate-500">{t("profile.emailHint")}</span>
+      </p>
       <SubmitButton pending={pending} pendingText={common("saving")} block={false} size="sm">
         {t("profile.save")}
       </SubmitButton>

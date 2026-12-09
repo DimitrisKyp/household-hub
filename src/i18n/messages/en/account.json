@@ -14,6 +14,23 @@
     "nameMissing": "Enter your name.",
     "nameTooLong": "That name is too long."
   },
+  "photo": {
+    "current": "Your profile photo",
+    "none": "No profile photo yet: your initials are shown",
+    "choose": "Choose a photo",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "uploading": "Uploading…",
+    "hint": "Cropped to a square and made smaller before it's sent. Only you and your household see it.",
+    "saved": "Photo saved.",
+    "removed": "Photo removed.",
+    "errors": {
+      "empty": "Choose a picture first.",
+      "tooBig": "That picture is too large. Choose another one.",
+      "type": "Only JPEG, PNG or WebP pictures can be used.",
+      "unreadable": "That picture couldn't be opened. Choose a JPEG, PNG or WebP."
+    }
+  },
   "appearance": {
     "title": "Language and appearance",
     "subtitle": "Saved to your account, so they follow you to other devices.",

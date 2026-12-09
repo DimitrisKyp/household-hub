@@ -4,6 +4,7 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ## Live site
 
+- [x] Migration `0012_user_avatar` is applied to the production database (profile photos).
 - [x] Migration `0011_expense_import_key` is applied to the production database
       (`expense.import_key`, for the statement import).
 - [x] `GEMINI_API_KEY` is set in Vercel's Production environment variables (turns on the AI month
@@ -89,6 +90,11 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
       24-hour undo window), only a goal's owner withdraws from it (`e2e/permissions.spec.ts`). (ad638ef)
 
 ## Features
+
+- [x] **Profile photos:** upload a photo on the Account page (cropped and resized in the browser,
+      JPEG/PNG/WebP up to 200 KB checked by its bytes, stored in `user_avatar`, served only to the
+      household by `/api/avatar/[userId]`). Replaces the `images.remotePatterns` item: uploaded photos
+      come from the app itself. README, "Profile photos".
 
 - [x] **Bank statement import:** Transactions → Import a bank statement reads CSV/Excel exports
       (Greek or English headers, Χ/Π column as in Alpha Bank), previews money going out with a date

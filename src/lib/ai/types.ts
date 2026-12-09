@@ -46,4 +46,45 @@ export type AiModel = {
   /** Its name as shown to people. */
   label: string;
   generate<T>(request: StructuredRequest<T>): Promise<StructuredAnswer<T>>;
+  /** A conversation where the model may call tools, any number of times up to maxSteps requests. */
+  chat(request: ChatRequest): Promise<ChatAnswer>;
 };
+
+// ── Chat with tools ──────────────────────────────────────────────────────────
+
+/** One message of a conversation as the app keeps it: text only (tool calls aren't kept between questions). */
+export type ChatTurn = { role: "user" | "assistant"; text: string };
+
+/**
+ * Something the model may call to look at data. `input` checks what the model sends before `run`
+ * sees it (the model can send anything), and is sent to the provider as the tool's JSON schema.
+ */
+export type AiTool<Input = unknown> = {
+  name: string;
+  description: string;
+  input: z.ZodType<Input>;
+  run(input: Input): Promise<unknown>;
+};
+
+/** A tool call that was made, and how it went: shown to people as what the answer is based on. */
+export type ToolUse = { name: string; input: unknown; ok: boolean; result: unknown };
+
+export type ChatRequest = {
+  system: string;
+  /** The conversation so far, oldest first, ending with the user's question. */
+  history: ChatTurn[];
+  tools: AiTool[];
+  /** Requests to the model at most; the last one can't call tools, so it has to answer. */
+  maxSteps: number;
+  signal: AbortSignal;
+  /** Each piece of the answer's text as it arrives. */
+  onText: (text: string) => void;
+  /** Each tool call once it has run. */
+  onTool: (use: ToolUse) => void;
+};
+
+export type ChatAnswer =
+  | { status: "done"; text: string; steps: number; usage: AiUsage }
+  | { status: "refused"; reason: string | null; steps: number; usage: AiUsage }
+  /** It stopped early (out of tokens, say): `text` is what it wrote before. */
+  | { status: "incomplete"; reason: string | null; text: string; steps: number; usage: AiUsage };

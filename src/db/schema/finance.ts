@@ -365,6 +365,27 @@ export const monthSummary = pgTable(
   t => [index("month_summary_lookup_idx").on(t.householdId, t.month, t.locale, t.createdAt)],
 );
 
+// One question asked in "Ask about your household" (the AI chat on Insights, lib/household-chat.ts).
+// Not the conversation (that stays in the browser): only who asked, when, and what it cost, for the
+// household's daily limit and a record of the tokens used.
+export const aiChatTurn = pgTable(
+  "ai_chat_turn",
+  {
+    id: id(),
+    householdId: householdId(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    model: varchar("model", { length: 64 }).notNull(),
+    // Requests to the model for this question (1 + the rounds of tool calls).
+    steps: integer("steps").notNull(),
+    toolCalls: integer("tool_calls").notNull(),
+    inputTokens: integer("input_tokens").notNull(),
+    outputTokens: integer("output_tokens").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  // The daily count: the household's questions of the last 24 hours.
+  t => [index("ai_chat_turn_household_idx").on(t.householdId, t.createdAt)],
+);
+
 // ── Row types ────────────────────────────────────────────────────────────────
 // Inferred from the tables above, so they can never drift from the database.
 // `$inferSelect` = a row as read; `$inferInsert` = what an insert accepts (defaults optional).

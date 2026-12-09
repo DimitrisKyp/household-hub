@@ -30,6 +30,12 @@ describe("policy: roles", () => {
     expect(can(viewer, "insights.summarize")).toBe(false);
   });
 
+  it("lets every member ask the AI chat, since it only reads what they can see", () => {
+    expect(can(owner, "insights.ask")).toBe(true);
+    expect(can(editor, "insights.ask")).toBe(true);
+    expect(can(viewer, "insights.ask")).toBe(true);
+  });
+
   it("denies when there is no subject, or the action is unknown", () => {
     expect(can(null, "household.read")).toBe(false);
     expect(can(undefined, "household.read")).toBe(false);

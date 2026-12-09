@@ -1,6 +1,7 @@
 // Stand-ins for the language model APIs behind the AI month summary: Gemini's streamGenerateContent
 // and Claude's Messages API. Each streams the same fixed answer the way the real one does, and
-// refuses requests that don't look like the app's. Served by e2e/market-stub.mts for the browser
+// refuses requests that don't look like the app's. Requests with tools are the AI chat: see
+// "The chat" below for how the fake model answers those. Served by e2e/market-stub.mts for the browser
 // tests, and by tests/unit/ai-providers.test.ts.
 import type http from "node:http";
 
@@ -37,6 +38,45 @@ function readBody(request: http.IncomingMessage) {
   });
 }
 
+// ── The chat (requests with tools) ──────────────────────────────────────────
+// The fake model's rules: a question with "hello" in it is answered without looking anything up.
+// Any other question first calls two tools at once (find_expenses, largest first, and
+// budget_overview); once their results are back, it answers from them, so a test can see the
+// numbers went through the tools. A question with "spending" in it calls spending_by_month for
+// CHAT_STUB_MONTH instead.
+
+export const CHAT_STUB_GREETING = "Hello! Ask me anything about your household's money.";
+/** The month the fake model asks about when a question mentions spending. */
+export const CHAT_STUB_MONTH = "2026-11";
+
+type ToolCall = { name: string; input: Record<string, unknown> };
+
+function chatCalls(question: string): ToolCall[] | null {
+  if (/hello/i.test(question)) return null;
+  if (/spending/i.test(question)) return [{ name: "spending_by_month", input: { from_month: CHAT_STUB_MONTH, to_month: CHAT_STUB_MONTH } }];
+  return [
+    { name: "find_expenses", input: { order: "largest" } },
+    { name: "budget_overview", input: {} },
+  ];
+}
+
+/** The answer written from the tools' results (each as the JSON the app sent back). */
+export function chatAnswerFrom(results: { name: string; result: unknown }[]) {
+  const sentences = results.map(({ name, result }) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the app's JSON, read loosely
+    const data = (result ?? {}) as Record<string, any>;
+    if (data.error) return `The ${name} lookup failed: ${data.error}`;
+    if (name === "find_expenses") {
+      const largest = data.expenses?.[0];
+      return `I found ${data.matched} expenses, ${data.total} in total${largest ? `; the largest is ${largest.title} at ${largest.amount}` : ""}.`;
+    }
+    if (name === "budget_overview") return `Your planned income is ${data.plannedIncomePerMonth} a month.`;
+    if (name === "spending_by_month") return `You spent ${data.months?.[0]?.total} in ${data.months?.[0]?.month}.`;
+    return `Looked at ${name}.`;
+  });
+  return sentences.join(" ");
+}
+
 // ── Gemini (POST /v1beta/models/<model>:streamGenerateContent?alt=sse) ───────
 
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
@@ -56,6 +96,7 @@ export function handleGemini(request: http.IncomingMessage, response: http.Serve
   if (request.method !== "POST" || !path) return false;
   void readBody(request).then(body => {
     if (path[1] !== GEMINI_MODEL) return json(response, 404, { error: { code: 404, message: "model not found", status: "NOT_FOUND" } });
+    if (Array.isArray(body.tools)) return geminiChat(request, response, body);
     const problem = checkGeminiRequest(request, url, body);
     if (problem) return json(response, 400, { error: { code: 400, message: problem, status: "INVALID_ARGUMENT" } });
 
@@ -79,6 +120,63 @@ export function handleGemini(request: http.IncomingMessage, response: http.Serve
   return true;
 }
 
+type GeminiPart = {
+  text?: string;
+  functionCall?: { name: string; args: unknown; id?: string };
+  thoughtSignature?: string;
+  functionResponse?: { name: string; id?: string; response: unknown };
+};
+type GeminiContent = { role: string; parts: GeminiPart[] };
+
+/** A chat request to Gemini: a tool call, or the answer once the tools' results are back. */
+function geminiChat(request: http.IncomingMessage, response: http.ServerResponse, body: Record<string, unknown>) {
+  const contents = (body.contents ?? []) as GeminiContent[];
+  type Tools = { functionDeclarations?: { name: string; parametersJsonSchema?: unknown }[] }[];
+  const declarations = (body.tools as Tools)[0]?.functionDeclarations ?? [];
+  const mode = (body.toolConfig as { functionCallingConfig?: { mode?: string } } | undefined)?.functionCallingConfig?.mode;
+  const fail = (message: string) => json(response, 400, { error: { code: 400, message, status: "INVALID_ARGUMENT" } });
+  if (!request.headers["x-goog-api-key"]) return fail("API key not valid");
+  if (!declarations.length || declarations.some(item => typeof item.parametersJsonSchema !== "object")) {
+    return fail("expected function declarations");
+  }
+  if ("responseJsonSchema" in ((body.generationConfig ?? {}) as object)) return fail("a JSON schema and tools in one chat");
+
+  const step = geminiScript.shift() ?? "ok";
+  if (step === "overloaded") return json(response, 503, { error: { code: 503, message: "high demand", status: "UNAVAILABLE" } });
+  if (step === "quota") return json(response, 429, { error: { code: 429, message: "quota exceeded", status: "RESOURCE_EXHAUSTED" } });
+
+  const last = contents[contents.length - 1];
+  const responses = last?.parts.flatMap(part => (part.functionResponse ? [part.functionResponse] : [])) ?? [];
+  if (responses.length) {
+    // Like the real API: the model's function calls come back with the thought signature it gave
+    // (on the first call of a turn).
+    const calls = contents[contents.length - 2]?.parts.filter(part => part.functionCall) ?? [];
+    if (calls[0]?.thoughtSignature !== "stub-signature") return fail("Function call is missing a thought_signature");
+  }
+  const question = [...contents].reverse().find(item => item.role === "user" && item.parts.some(part => part.text))?.parts[0].text ?? "";
+  const calls = responses.length || mode === "NONE" ? null : chatCalls(question);
+
+  const event = (data: object) => `data: ${JSON.stringify(data)}\r\n\r\n`;
+  const usageMetadata = { promptTokenCount: 900, candidatesTokenCount: 40, totalTokenCount: 940 };
+  const chunk = (parts: object[], extra: object = {}) => ({
+    candidates: [{ content: { parts, role: "model" }, index: 0, ...extra }],
+    usageMetadata,
+  });
+  response.writeHead(200, { "Content-Type": "text/event-stream" });
+  if (calls) {
+    const parts = calls.map((call, index) => ({
+      functionCall: { name: call.name, args: call.input, id: `call-${index}` },
+      ...(index === 0 ? { thoughtSignature: "stub-signature" } : {}),
+    }));
+    return response.end(event(chunk(parts, { finishReason: "STOP" })));
+  }
+  const text = responses.length
+    ? chatAnswerFrom(responses.map(item => ({ name: item.name, result: (item.response as { result?: unknown }).result ?? item.response })))
+    : CHAT_STUB_GREETING;
+  for (const piece of pieces(text)) response.write(event(chunk([{ text: piece }])));
+  response.end(event(chunk([{ text: "" }], { finishReason: "STOP" })));
+}
+
 // ── Claude Messages API (POST /v1/messages) ─────────────────────────────────
 
 /** The request must look like what the app sends: anything else is a 400, like the real API. */
@@ -95,6 +193,7 @@ function checkMessagesRequest(body: Record<string, unknown>) {
 export function handleClaude(request: http.IncomingMessage, response: http.ServerResponse, url: URL) {
   if (request.method !== "POST" || url.pathname !== "/v1/messages") return false;
   void readBody(request).then(body => {
+    if (Array.isArray(body.tools)) return claudeChat(response, body);
     const problem = checkMessagesRequest(body);
     if (problem) return json(response, 400, { type: "error", error: { type: "invalid_request_error", message: problem } });
 
@@ -123,4 +222,74 @@ export function handleClaude(request: http.IncomingMessage, response: http.Serve
     response.end(event("message_stop", {}));
   });
   return true;
+}
+
+type ClaudeBlock = { type: string; text?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; content?: string };
+type ClaudeMessage = { role: string; content: string | ClaudeBlock[] };
+
+/** A chat request to Claude: tool calls, or the answer once the tool results are back. */
+function claudeChat(response: http.ServerResponse, body: Record<string, unknown>) {
+  const fail = (message: string) => json(response, 400, { type: "error", error: { type: "invalid_request_error", message } });
+  if (body.model !== "claude-haiku-5-5") return fail("unexpected model");
+  if (body.stream !== true) return fail("expected a streaming request");
+  const choice = (body.tool_choice as { type?: string } | undefined)?.type;
+  if (choice === "any" || choice === "tool") return fail('tool_choice: type "tool" and "any" are not supported for this model.');
+  const messages = (body.messages ?? []) as ClaudeMessage[];
+  const last = messages[messages.length - 1];
+  const results = typeof last?.content === "string" ? [] : (last?.content.filter(block => block.type === "tool_result") ?? []);
+  if (results.length) {
+    // Like the real API: each result answers a tool_use in the message before.
+    const before = messages[messages.length - 2];
+    const ids =
+      typeof before?.content === "string" ? [] : (before?.content.filter(block => block.type === "tool_use").map(block => block.id) ?? []);
+    if (results.some(block => !ids.includes(block.tool_use_id))) return fail("tool_result without a matching tool_use");
+  }
+  const question = [...messages].reverse().find(item => item.role === "user" && typeof item.content === "string")?.content as
+    | string
+    | undefined;
+  const calls = results.length || choice === "none" ? null : chatCalls(question ?? "");
+
+  const event = (type: string, data: object) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
+  response.writeHead(200, { "Content-Type": "text/event-stream" });
+  response.write(
+    event("message_start", {
+      message: {
+        id: "msg_chat",
+        type: "message",
+        role: "assistant",
+        model: "claude-haiku-5-5",
+        content: [],
+        stop_reason: null,
+        stop_sequence: null,
+        usage: { input_tokens: 900, output_tokens: 1 },
+      },
+    }),
+  );
+  if (calls) {
+    calls.forEach((call, index) => {
+      response.write(
+        event("content_block_start", { index, content_block: { type: "tool_use", id: `toolu_${index}`, name: call.name, input: {} } }),
+      );
+      response.write(
+        event("content_block_delta", { index, delta: { type: "input_json_delta", partial_json: JSON.stringify(call.input) } }),
+      );
+      response.write(event("content_block_stop", { index }));
+    });
+    response.write(event("message_delta", { delta: { stop_reason: "tool_use", stop_sequence: null }, usage: { output_tokens: 40 } }));
+    return response.end(event("message_stop", {}));
+  }
+  const text = results.length
+    ? chatAnswerFrom(
+        results.map(block => {
+          const before = messages[messages.length - 2].content as ClaudeBlock[];
+          const name = before.find(item => item.id === block.tool_use_id)?.name ?? "?";
+          return { name, result: JSON.parse(block.content ?? "null") };
+        }),
+      )
+    : CHAT_STUB_GREETING;
+  response.write(event("content_block_start", { index: 0, content_block: { type: "text", text: "" } }));
+  for (const piece of pieces(text)) response.write(event("content_block_delta", { index: 0, delta: { type: "text_delta", text: piece } }));
+  response.write(event("content_block_stop", { index: 0 }));
+  response.write(event("message_delta", { delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 60 } }));
+  response.end(event("message_stop", {}));
 }

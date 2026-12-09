@@ -10,7 +10,7 @@ import { geminiModel } from "./gemini";
 import type { AiModel, AiProvider } from "./types";
 
 export { AiError } from "./types";
-export type { AiModel, AiProvider, AiUsage, StructuredAnswer } from "./types";
+export type { AiModel, AiProvider, AiTool, AiUsage, ChatAnswer, ChatTurn, StructuredAnswer, ToolUse } from "./types";
 
 const MODELS: Record<AiProvider, { model: AiModel; key: string }> = {
   gemini: { model: geminiModel, key: "GEMINI_API_KEY" },

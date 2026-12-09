@@ -7,7 +7,9 @@ import { AiError, aiModel } from "@/lib/ai";
 import { anthropicModel } from "@/lib/ai/anthropic";
 import { geminiModel } from "@/lib/ai/gemini";
 import { summaryOutputSchema, SYSTEM_PROMPT } from "@/lib/month-summary";
-import { handleClaude, handleGemini, scriptGemini, STUB_SUMMARY } from "../../e2e/ai-stub.mts";
+import * as z from "zod";
+import type { AiModel, AiTool, ToolUse } from "@/lib/ai";
+import { CHAT_STUB_GREETING, CHAT_STUB_MONTH, handleClaude, handleGemini, scriptGemini, STUB_SUMMARY } from "../../e2e/ai-stub.mts";
 
 vi.mock("server-only", () => ({}));
 
@@ -114,5 +116,99 @@ describe("Claude", () => {
     const { answer, streamed } = await ask(anthropicModel);
     expect(streamed).toBe(JSON.stringify(STUB_SUMMARY));
     expect(answer).toEqual({ status: "done", output: STUB_SUMMARY, usage: { inputTokens: 1200, outputTokens: 180 } });
+  });
+});
+
+// ── The chat: the tool loop ──────────────────────────────────────────────────
+
+/** Tools that answer with fixed numbers, and note what they were asked. */
+function fakeTools(calls: string[]): AiTool[] {
+  const tool = <I>(name: string, input: z.ZodType<I>, result: unknown): AiTool =>
+    ({
+      name,
+      description: name,
+      input,
+      run: async () => {
+        calls.push(name);
+        return result;
+      },
+    }) as AiTool;
+  return [
+    tool("find_expenses", z.object({ order: z.enum(["newest", "largest"]).optional() }), {
+      matched: 3,
+      total: 120,
+      expenses: [{ date: "2026-11-02", title: "Big shop", category: "Groceries", amount: 80 }],
+    }),
+    tool("budget_overview", z.object({}), { plannedIncomePerMonth: 2500 }),
+    tool("spending_by_month", z.object({ from_month: z.string(), to_month: z.string() }), {
+      months: [{ month: CHAT_STUB_MONTH, total: 640 }],
+    }),
+  ];
+}
+
+async function chat(model: AiModel, question: string, maxSteps = 4) {
+  const calls: string[] = [];
+  const uses: ToolUse[] = [];
+  let streamed = "";
+  const answer = await model.chat({
+    system: "You answer questions about a household's money.",
+    history: [{ role: "user", text: question }],
+    tools: fakeTools(calls),
+    maxSteps,
+    signal: new AbortController().signal,
+    onText: text => (streamed += text),
+    onTool: use => uses.push(use),
+  });
+  return { answer, calls, uses, streamed };
+}
+
+describe.each([
+  ["Gemini", geminiModel],
+  ["Claude", anthropicModel],
+])("%s chat", (_, model) => {
+  it("runs the tools it calls, both at once, and answers from their results", async () => {
+    const { answer, calls, uses, streamed } = await chat(model, "What did we spend most on?");
+    expect(calls.sort()).toEqual(["budget_overview", "find_expenses"]);
+    expect(uses.map(use => [use.name, use.ok])).toEqual([
+      ["find_expenses", true],
+      ["budget_overview", true],
+    ]);
+    expect(uses[0].input).toEqual({ order: "largest" });
+    // The numbers in the answer came back through the tools.
+    expect(streamed).toBe("I found 3 expenses, 120 in total; the largest is Big shop at 80. Your planned income is 2500 a month.");
+    expect(answer).toMatchObject({ status: "done", text: streamed, steps: 2 });
+    // Both requests' tokens are counted.
+    expect(answer.usage.inputTokens).toBe(1800);
+  });
+
+  it("answers without tools when it doesn't need them", async () => {
+    const { answer, calls } = await chat(model, "hello there");
+    expect(calls).toEqual([]);
+    expect(answer).toMatchObject({ status: "done", text: CHAT_STUB_GREETING, steps: 1 });
+  });
+
+  it("passes the tool's input through", async () => {
+    const { streamed, uses } = await chat(model, "Our spending in November?");
+    expect(uses[0].input).toEqual({ from_month: CHAT_STUB_MONTH, to_month: CHAT_STUB_MONTH });
+    expect(streamed).toBe(`You spent 640 in ${CHAT_STUB_MONTH}.`);
+  });
+
+  it("can't call tools on its last step", async () => {
+    const { answer, calls } = await chat(model, "What did we spend most on?", 1);
+    expect(calls).toEqual([]);
+    expect(answer).toMatchObject({ status: "done", steps: 1 });
+  });
+});
+
+describe("Gemini chat errors", () => {
+  it("is busy when the quota is used up", async () => {
+    scriptGemini(["quota"]);
+    await expect(chat(geminiModel, "What did we spend most on?")).rejects.toMatchObject({ kind: "busy", status: 429 });
+  });
+
+  it("tries an overloaded request again, also between tool calls", async () => {
+    scriptGemini(["ok", "overloaded"]);
+    const { answer } = await chat(geminiModel, "What did we spend most on?");
+    expect(answer.status).toBe("done");
   });
 });

@@ -41,7 +41,7 @@ export default async function MembersPage() {
 
   return (
     <Messages namespaces={["members"]}>
-      <div className="h-full overflow-y-auto px-3 py-3 text-white md:px-5 md:py-4">
+      <div className="h-full overflow-y-auto px-3 pt-3 pb-20 text-white md:px-5 md:pt-4">
         <main className="mx-auto flex w-full max-w-none flex-col gap-3">
           <section className="rounded-3xl border border-white/10 bg-white/5 p-5 shadow-2xl shadow-black/20 md:p-6">
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">

@@ -170,16 +170,16 @@ export default function StatementImport({ categories, members, currentUserId, cu
   return (
     <div className="space-y-5">
       <form
-        className="flex flex-col gap-3 md:flex-row md:items-end"
         onSubmit={event => {
           event.preventDefault();
           if (file) read(file, null);
         }}
       >
-        <div className="flex-1">
-          <label htmlFor={`${id}-file`} className="mb-1 block text-sm text-slate-300">
-            {t("import.file")}
-          </label>
+        <label htmlFor={`${id}-file`} className="mb-1 block text-sm text-slate-300">
+          {t("import.file")}
+        </label>
+        {/* The file and its button on one row; the hint below both. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
           <input
             id={`${id}-file`}
             type="file"
@@ -190,15 +190,15 @@ export default function StatementImport({ categories, members, currentUserId, cu
               setPreview(null);
               setError(null);
             }}
-            className="rounded-control border-line w-full border bg-slate-950/60 px-4 py-2.5 text-sm text-slate-200 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-slate-100"
+            className="rounded-control border-line min-w-0 flex-1 border bg-slate-950/60 px-4 py-2.5 text-sm text-slate-200 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-slate-100"
           />
-          <p id={`${id}-file-hint`} className="mt-1 text-xs text-slate-500">
-            {t("import.fileHint")}
-          </p>
+          <Button type="submit" size="sm" className="shrink-0" disabled={!file} pending={reading}>
+            {t("import.read")}
+          </Button>
         </div>
-        <Button type="submit" size="sm" disabled={!file} pending={reading}>
-          {t("import.read")}
-        </Button>
+        <p id={`${id}-file-hint`} className="mt-1 text-xs text-slate-500">
+          {t("import.fileHint")}
+        </p>
       </form>
 
       <FormError message={error} />

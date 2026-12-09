@@ -55,7 +55,7 @@ export default async function AccountPage() {
 
   return (
     <Messages namespaces={["account"]}>
-      <div className="h-full overflow-y-auto px-3 py-3 text-white md:px-6">
+      <div className="h-full overflow-y-auto px-3 pt-3 pb-20 text-white md:px-6">
         <main className="mx-auto flex w-full max-w-none flex-col gap-3">
           {/* A slim heading: the top bar above already shows whose account this is. */}
           <div className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">

@@ -78,7 +78,9 @@ test("fits a laptop screen without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/account");
 
-  const overflow = (el: Element) => el.scrollHeight - el.clientHeight;
+  // Every page ends with room for the "Ask AI" button (pb-20), so it never covers the last of the
+  // content; only that empty room may need scrolling, not the content itself.
+  const overflow = (el: Element) => el.scrollHeight - el.clientHeight - parseFloat(getComputedStyle(el).paddingBottom);
   expect(await page.locator("#content > div").first().evaluate(overflow)).toBeLessThanOrEqual(1);
   await expect(page.getByRole("button", { name: "Save household settings" })).toBeInViewport();
   await expect(page.getByLabel("Repeat new password")).toBeInViewport();

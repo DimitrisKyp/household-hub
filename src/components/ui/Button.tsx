@@ -5,7 +5,8 @@ import PendingSignal from "@/components/ui/PendingSignal";
 const VARIANTS = {
   primary: "bg-accent text-on-accent hover:bg-accent-hover",
   success: "bg-emerald-500 text-slate-950 hover:bg-emerald-400",
-  danger: "bg-rose-600 text-white hover:bg-rose-700",
+  // Filled like success, in a softer rose than plain red (globals.css, --danger per theme).
+  danger: "bg-danger text-on-danger hover:bg-danger-hover",
   secondary: "border border-line text-slate-200 hover:border-cyan-400/40 hover:text-white",
 };
 const SIZES = {

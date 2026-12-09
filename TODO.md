@@ -6,9 +6,9 @@ Finished items move to DONE.md.
 
 Live at https://nestestia.com on Vercel + Supabase (DEPLOYMENT.md).
 
-- [ ] **Release:** merge `develop` into `main` (the open PR) to put the AI features and the
-      statement import live. Their migrations (0010, 0011) and `GEMINI_API_KEY` are already in
-      production.
+- [ ] **Release:** merge `develop` into `main` (a new PR) to put the statement import and the UI
+      fixes live; migration 0011 is already in production. That deploy also turns the AI features on:
+      Vercel reads `GEMINI_API_KEY` (added after the last deploy) only when it builds again.
 
 ## Features
 

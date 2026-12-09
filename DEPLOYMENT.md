@@ -34,17 +34,17 @@ dashboard), and there are **no downloadable backups**, so make your own (see "Ba
    preview deployments of `develop` can't reach the live database). On the import screen, paste the
    lines from `.env.vercel.local` into the first Key field of **Environment Variables**:
 
-   | Variable             | Value                                          |
-   | -------------------- | ---------------------------------------------- |
-   | `DATABASE_URL`       | Supabase transaction pooler (port 6543)        |
-   | `LIVE_DATABASE_URL`  | Supabase session pooler (port 5432)            |
-   | `DATABASE_POOL_MAX`  | `3`                                            |
-   | `BETTER_AUTH_SECRET` | a new random secret (see `.env.example`)       |
-   | `BETTER_AUTH_URL`    | `https://nestestia.com`                        |
-   | `SMTP_URL`           | `smtps://resend:<API key>@smtp.resend.com:465` |
-   | `EMAIL_FROM`         | `Household Hub <no-reply@mail.nestestia.com>`  |
-   | `CRON_SECRET`        | a new random secret (for the reminders job)    |
-   | `GEMINI_API_KEY`     | optional: "AI month summary" below             |
+   | Variable             | Value                                                  |
+   | -------------------- | ------------------------------------------------------ |
+   | `DATABASE_URL`       | Supabase transaction pooler (port 6543)                |
+   | `LIVE_DATABASE_URL`  | Supabase session pooler (port 5432)                    |
+   | `DATABASE_POOL_MAX`  | `3`                                                    |
+   | `BETTER_AUTH_SECRET` | a new random secret (see `.env.example`)               |
+   | `BETTER_AUTH_URL`    | `https://nestestia.com`                                |
+   | `SMTP_URL`           | `smtps://resend:<API key>@smtp.resend.com:465`         |
+   | `EMAIL_FROM`         | `Household Hub <no-reply@mail.nestestia.com>`          |
+   | `CRON_SECRET`        | a new random secret (for the reminders job)            |
+   | `GEMINI_API_KEY`     | optional: the AI features (README, "AI month summary") |
 
 3. **Settings → Functions → Function Region**: **Frankfurt (fra1)**, next to the database.
 4. **Settings → Domains**: add `nestestia.com` and `www.nestestia.com`, then add the DNS records

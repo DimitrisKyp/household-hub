@@ -54,5 +54,43 @@
   "chart": {
     "showTable": "Show as table",
     "month": "Month"
+  },
+  "aiSummary": {
+    "title": "Month in review (AI)",
+    "subtitle": "Written by an AI model ({model}) from the month's expenses, categories and budget. It can get things wrong, so check the numbers before acting on it.",
+    "dataNote": {
+      "gemini": "The month's data is sent to Google to write it; on the free tier Google may use it to improve its products.",
+      "anthropic": "The month's data is sent to Anthropic to write it."
+    },
+    "month": "Month",
+    "show": "Show",
+    "write": "Summarize {month}",
+    "rewrite": "Write it again",
+    "writingButton": "Writing…",
+    "writing": "Writing the summary…",
+    "reading": "Reading the month's expenses…",
+    "ready": "The summary is ready.",
+    "regionLabel": "Summary of {month}",
+    "flagsLabel": "Unusual this month",
+    "noFlags": "Nothing unusual stood out.",
+    "seeTransactions": "See these in Transactions",
+    "noExpenses": "No expenses in this month to summarize.",
+    "noneYet": "No summary of this month yet.",
+    "noneYetViewer": "No summary of this month yet. The owner or an editor can write one.",
+    "written": "Written {date}.",
+    "upToDate": "Up to date with the month's expenses.",
+    "outdated": "Expenses have changed since then.",
+    "severity": {
+      "alert": "Needs attention",
+      "watch": "Keep an eye on",
+      "info": "Worth knowing"
+    },
+    "errors": {
+      "busy": "The AI service is busy right now. Please try again in a minute.",
+      "failed": "The summary couldn't be written. Please try again later.",
+      "refused": "The AI model declined to summarize this month.",
+      "limit": "Your household has had {limit} summaries written today, the daily limit. Please try again tomorrow.",
+      "empty": "No expenses in this month to summarize."
+    }
   }
 }

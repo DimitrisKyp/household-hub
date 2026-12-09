@@ -4,12 +4,43 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ## Live site
 
+- [x] Migration `0009_month_summary` is applied to the production database (the AI month summary's
+      table). (59b7914)
+- [x] Reminder emails: checked the whole path in production. The Vercel cron runs with
+      `CRON_SECRET` (reminders created daily at 05:12 UTC), Resend accepts the SMTP login and
+      mail from `mail.nestestia.com` (domain verified), and a test email reached the Gmail
+      inbox, not spam. The 2 and 3 Dec reminders came before the retry (0008) and were already
+      read, so they won't be re-sent. (1ab6280)
+
 - [x] Migration `0008_reminder_emails` is applied to the production database
       (`notification.emailed_at`). (1ab6280)
 - [x] Migration `0007_task_due_required` is applied to the production database (no undated tasks
       left). (4083e98)
 
 ## Learning goals
+
+### AI features
+
+- [x] **AI assistant on every page:** the chat moved from Insights to an "Ask AI" button in the app
+      layout, and also answers how to use the app from a written guide (tool `app_help`, labels
+      checked against the UI by a test, Greek labels from the message files). It knows the page it's
+      asked on, and the conversation carries on between pages. README, "AI assistant". (4ee2225)
+- [x] **Tool calling and AI interfaces:** "Ask about your household (AI)" on Insights. The model
+      answers with read-only tools (spending by month, expense search, budget overview) in a tool
+      loop written for both Gemini and Claude. The UI shows each question at once (optimistic, with
+      Retry/Remove when it fails), streams the answer, and shows uncertainty: what each answer is
+      based on, partial searches, answers that looked nothing up. Daily limit in `ai_chat_turn`
+      (migration 0010). README, "Ask about your household". (2bed629)
+- [x] **Free model for the showcase:** the month summary runs on Gemini 3.5 Flash-Lite's free tier
+      by default (`GEMINI_API_KEY`), with Claude still supported (`ANTHROPIC_API_KEY`). Both sit
+      behind one provider interface (`src/lib/ai/`); retries, timeouts and errors handled per
+      provider, tested against stand-ins for both. README, "AI month summary". (37c29e6)
+- [x] **A real LLM feature:** the AI month summary on Insights (Claude Haiku 5.5): summarizes a
+      month and flags anything unusual. Practised: streaming structured output into the UI (a
+      partial-JSON reader), validating and grounding the answer (references mapped back to ids,
+      made-up ones dropped), error states and loading UX, cost control (stored answers, a daily
+      limit, capped input, low effort), and a server-side ABAC rule. README, "AI month summary".
+      (59b7914)
 
 ### Complex state
 

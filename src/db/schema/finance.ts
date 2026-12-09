@@ -337,6 +337,55 @@ export const notification = pgTable(
   ],
 );
 
+// ── AI month summaries ───────────────────────────────────────────────────────
+
+// Every month summary written by the language model (lib/month-summary.ts), kept rather than
+// overwritten: the newest one per month and language is shown; the rows of the last day are
+// the household's daily limit; and the token counts are a record of what it cost.
+export const monthSummary = pgTable(
+  "month_summary",
+  {
+    id: id(),
+    householdId: householdId(),
+    // The 1st of the month it's about.
+    month: date("month").notNull(),
+    // The language it's written in ("en", "el").
+    locale: varchar("locale", { length: 5 }).notNull(),
+    // What the model wrote, checked and with its references turned into ids (MonthSummaryContent).
+    content: jsonb("content").notNull(),
+    // SHA-256 of the data it was written from: the same data again is answered from here, for free.
+    dataHash: varchar("data_hash", { length: 64 }).notNull(),
+    model: varchar("model", { length: 64 }).notNull(),
+    inputTokens: integer("input_tokens").notNull(),
+    outputTokens: integer("output_tokens").notNull(),
+    createdByUserId: text("created_by_user_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  // The newest one for a month and language. Also serves the daily count (by household_id).
+  t => [index("month_summary_lookup_idx").on(t.householdId, t.month, t.locale, t.createdAt)],
+);
+
+// One question asked of the AI assistant (the chat open from every page, lib/assistant.ts).
+// Not the conversation (that stays in the browser): only who asked, when, and what it cost, for the
+// household's daily limit and a record of the tokens used.
+export const aiChatTurn = pgTable(
+  "ai_chat_turn",
+  {
+    id: id(),
+    householdId: householdId(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    model: varchar("model", { length: 64 }).notNull(),
+    // Requests to the model for this question (1 + the rounds of tool calls).
+    steps: integer("steps").notNull(),
+    toolCalls: integer("tool_calls").notNull(),
+    inputTokens: integer("input_tokens").notNull(),
+    outputTokens: integer("output_tokens").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  // The daily count: the household's questions of the last 24 hours.
+  t => [index("ai_chat_turn_household_idx").on(t.householdId, t.createdAt)],
+);
+
 // ── Row types ────────────────────────────────────────────────────────────────
 // Inferred from the tables above, so they can never drift from the database.
 // `$inferSelect` = a row as read; `$inferInsert` = what an insert accepts (defaults optional).

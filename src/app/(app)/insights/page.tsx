@@ -5,12 +5,14 @@ import type { ColumnPoint } from "@/components/Insights/ColumnChart";
 import CategoryBars from "@/components/Insights/CategoryBars";
 import SavingsForecast from "@/components/Goals/SavingsForecast";
 import ExportForm from "@/components/Insights/ExportForm";
+import MonthSummary, { type ShownSummary } from "@/components/Insights/MonthSummary";
 import ColumnChart from "@/components/Insights/LazyColumnChart";
 import Panel from "@/components/Panel";
 import { dateLocale } from "@/i18n/config";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
-import { requireHousehold } from "@/lib/dal";
+import { aiModel, type AiModel } from "@/lib/ai";
+import { requireHousehold, type HouseholdContext } from "@/lib/dal";
 import { billsByCategory, recurringTotals, spendingBeyondBills } from "@/lib/calculations";
 import { loadSavingsForecast } from "@/lib/forecast-data";
 import { monthlySpending, spendingByCategory } from "@/lib/services/expenses";
@@ -18,8 +20,10 @@ import { listRecurringItems } from "@/lib/services/recurring";
 import { formatMoney, formatMonth, todayIn } from "@/lib/format";
 import { EXPORT_PERIODS, type ExportPeriod } from "@/lib/export-period";
 import { INSIGHT_RANGES, monthlySeries, parseInsightRange, rangeMonths, topCategories } from "@/lib/insights";
+import { buildSummaryPrompt, parseSummaryMonth, summaryMonths } from "@/lib/month-summary";
 import { can } from "@/lib/policy";
 import { EXPORT_MAX_EXPENSES } from "@/lib/services/export";
+import { latestSummary, loadSummaryData, summaryHash } from "@/lib/services/month-summary";
 import { buttonClasses } from "@/components/ui/Button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,6 +50,26 @@ function shortMonth(isoDate: string, isFirst: boolean, locale: string) {
   return month === 1 || isFirst ? `${name} ${String(year).slice(2)}` : name;
 }
 
+/** The AI summary panel's data: the saved summary, and whether it matches the month's data now. */
+async function loadAiSummary(
+  ctx: HouseholdContext,
+  ai: AiModel,
+  { month, today, locale }: { month: string; today: string; locale: string },
+) {
+  const [data, stored] = await Promise.all([loadSummaryData(ctx, { month, today, locale }), latestSummary(ctx, month, locale)]);
+  const written = stored
+    ? new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "medium", timeStyle: "short", timeZone: ctx.timezone }).format(
+        stored.createdAt,
+      )
+    : null;
+  return {
+    initial: stored && written ? ({ content: stored.content, writtenLabel: written } satisfies ShownSummary) : null,
+    // Building the prompt is cheap (no request): comparing its fingerprint says if the data changed.
+    upToDate: Boolean(stored && stored.dataHash === summaryHash(ai.model, buildSummaryPrompt(data).prompt)),
+    hasExpenses: data.expenses.length > 0,
+  };
+}
+
 export default async function InsightsPage({ searchParams }: PageProps<"/insights">) {
   const ctx = await requireHousehold();
   const { currency, timezone } = ctx;
@@ -56,11 +80,14 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
   const rangeKey = parseInsightRange(params.range);
   const { months, from, to } = rangeMonths(rangeKey, today);
 
-  const [spending, categories, recurring, { forecast }] = await Promise.all([
+  const summaryMonth = parseSummaryMonth(params.month, today) ?? `${today.slice(0, 7)}-01`;
+  const ai = aiModel();
+  const [spending, categories, recurring, { forecast }, aiSummary] = await Promise.all([
     monthlySpending(ctx, { from, to }),
     spendingByCategory(ctx, { from, to }),
     listRecurringItems(ctx),
     loadSavingsForecast(ctx, { today, locale }),
+    ai ? loadAiSummary(ctx, ai, { month: summaryMonth, today, locale }) : null,
   ]);
   const totals = recurringTotals(recurring);
   const bills = billsByCategory(recurring);
@@ -172,6 +199,29 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
               detail={biggest ? t("tiles.share", { amount: biggest.totalLabel, share: biggest.share }) : t("tiles.noSpending")}
             />
           </div>
+
+          {ai && aiSummary ? (
+            <Panel
+              title={t("aiSummary.title")}
+              // Which model writes it, and where the month's data goes to have it written.
+              subtitle={`${t("aiSummary.subtitle", { model: ai.label })} ${t(`aiSummary.dataNote.${ai.provider}`)}`}
+            >
+              <MonthSummary
+                // A new month starts fresh (its own saved summary, nothing being written).
+                key={summaryMonth}
+                month={summaryMonth}
+                monthLabel={formatMonth(summaryMonth, locale)}
+                months={summaryMonths(today).map(value => ({ value: value.slice(0, 7), label: formatMonth(value, locale) }))}
+                range={rangeKey === "6m" ? null : rangeKey}
+                initial={aiSummary.initial}
+                upToDate={aiSummary.upToDate}
+                hasExpenses={aiSummary.hasExpenses}
+                canWrite={can(ctx.subject, "insights.summarize")}
+                timezone={timezone}
+                dateLocale={dateLocale(locale)}
+              />
+            </Panel>
+          ) : null}
 
           <div className="grid gap-4 xl:grid-cols-2">
             <Panel title={t("spending.title")} subtitle={t("spending.subtitle")}>

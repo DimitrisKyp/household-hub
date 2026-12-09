@@ -24,6 +24,18 @@ describe("policy: roles", () => {
     expect(can(viewer, "household.export")).toBe(false);
   });
 
+  it("lets owners and editors have a month summarized, not viewers", () => {
+    expect(can(owner, "insights.summarize")).toBe(true);
+    expect(can(editor, "insights.summarize")).toBe(true);
+    expect(can(viewer, "insights.summarize")).toBe(false);
+  });
+
+  it("lets every member ask the AI assistant, since it only reads what they can see", () => {
+    expect(can(owner, "assistant.ask")).toBe(true);
+    expect(can(editor, "assistant.ask")).toBe(true);
+    expect(can(viewer, "assistant.ask")).toBe(true);
+  });
+
   it("denies when there is no subject, or the action is unknown", () => {
     expect(can(null, "household.read")).toBe(false);
     expect(can(undefined, "household.read")).toBe(false);

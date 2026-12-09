@@ -60,6 +60,10 @@ export default defineConfig({
       // Real environment variables take precedence over .env.local, so the app uses the test database.
       env: {
         DATABASE_URL: testDatabaseUrl(),
+        // Empty, so the production values in .env.production.local (which `npm start` reads) don't
+        // apply: live updates listen on the test database, with the default pool.
+        LIVE_DATABASE_URL: "",
+        DATABASE_POOL_MAX: "",
         BETTER_AUTH_URL: BASE_URL,
         BETTER_AUTH_SECRET: process.env.E2E_AUTH_SECRET ?? "e2e-only-secret-not-used-anywhere-else-0123456789",
         // No emails leave the test server: without SMTP the app refuses to send in production.
@@ -71,6 +75,12 @@ export default defineConfig({
         NEWS_SOURCE_NAME: "Test News",
         RATES_API_URL: `${MARKET_STUB_URL}/rates`,
         PWNED_PASSWORDS_URL: `${MARKET_STUB_URL}/pwned/range/`,
+        // The AI month summary talks to the stand-in for Gemini, never the real API. (Claude's side
+        // is tested against the same stand-in in tests/unit/ai-providers.test.ts.)
+        GEMINI_API_KEY: "e2e-gemini-key",
+        GEMINI_BASE_URL: MARKET_STUB_URL,
+        ANTHROPIC_API_KEY: "",
+        AI_PROVIDER: "",
         // Made-up keys, so "Continue with Google" shows (e2e/google-sign-in.spec.ts).
         GOOGLE_CLIENT_ID: "e2e-google-client-id",
         GOOGLE_CLIENT_SECRET: "e2e-google-client-secret",

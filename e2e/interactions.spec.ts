@@ -86,6 +86,10 @@ test("main interactions respond quickly", async ({ page, context }, testInfo) =>
     await page.getByRole("link", { name: "Older →" }).click();
     await expect(page.getByText(/^Page 2 of/)).toBeVisible();
   });
+  // The page from "next page" finishes loading first (its data and scripts): typing straight into
+  // that measured the navigation's leftover work, not the field, which runs no script of its own.
+  // On CI runners that swung between about 140 and 270 ms from run to run.
+  await page.waitForLoadState("networkidle");
   await measure("transactions: type a search", () => page.locator("#filter-q").pressSequentially("Item 1", { delay: 50 }));
 
   await page.goto("/account", { waitUntil: "networkidle" });

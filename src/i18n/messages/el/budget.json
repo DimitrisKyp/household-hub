@@ -108,7 +108,8 @@
     "utilities": "Ρεύμα, νερό & θέρμανση",
     "subscriptions": "Συνδρομές",
     "car": "Αυτοκίνητο",
-    "insurance": "Ασφάλειες"
+    "insurance": "Ασφάλειες",
+    "other": "Άλλα"
   },
   "success": {
     "added": "Προστέθηκε: «{name}».",

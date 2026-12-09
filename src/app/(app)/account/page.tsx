@@ -3,6 +3,7 @@ import Link from "next/link";
 import ChangePasswordForm from "@/components/Account/ChangePasswordForm";
 import HouseholdSettingsForm from "@/components/Account/HouseholdSettingsForm";
 import LanguageForm from "@/components/Account/LanguageForm";
+import PhotoForm from "@/components/Account/PhotoForm";
 import ProfileForm from "@/components/Account/ProfileForm";
 import SessionsList, { type SessionItem } from "@/components/Account/SessionsList";
 import ThemeForm from "@/components/Account/ThemeForm";
@@ -13,6 +14,7 @@ import { getLocale, getTranslations } from "@/i18n/server";
 import { getSession, requireHousehold } from "@/lib/dal";
 import { can } from "@/lib/policy";
 import { CURRENCIES, currentTheme, THEMES, timezones } from "@/lib/preferences";
+import { avatarUrl } from "@/lib/services/avatars";
 import { listMySessions } from "@/lib/services/sessions";
 import { describeUserAgent, displayIp } from "@/lib/user-agent";
 import { buttonClasses } from "@/components/ui/Button";
@@ -25,12 +27,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AccountPage() {
   const ctx = await requireHousehold();
   const { user, householdName, role, currency, timezone, subject } = ctx;
-  const [theme, locale, t, common, current] = await Promise.all([
+  const [theme, locale, t, common, current, uploadedPhoto] = await Promise.all([
     currentTheme(),
     getLocale(),
     getTranslations("account"),
     getTranslations("common"),
     getSession(),
+    avatarUrl(user.id),
   ]);
   const canManageHousehold = can(subject, "household.update");
 
@@ -55,7 +58,7 @@ export default async function AccountPage() {
 
   return (
     <Messages namespaces={["account"]}>
-      <div className="h-full overflow-y-auto px-3 py-3 text-white md:px-6">
+      <div className="h-full overflow-y-auto px-3 pt-3 pb-20 text-white md:px-6">
         <main className="mx-auto flex w-full max-w-none flex-col gap-3">
           {/* A slim heading: the top bar above already shows whose account this is. */}
           <div className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">
@@ -75,7 +78,10 @@ export default async function AccountPage() {
                 title={t("profile.title")}
                 subtitle={t("profile.subtitle", { household: householdName, role: common(`roles.${role}`) })}
               >
-                <ProfileForm name={user.name} email={user.email} />
+                <div className="space-y-4">
+                  <PhotoForm name={user.name} photoUrl={uploadedPhoto ?? user.image ?? null} uploaded={Boolean(uploadedPhoto)} />
+                  <ProfileForm name={user.name} email={user.email} />
+                </div>
               </Panel>
               <Panel title={t("appearance.title")} subtitle={t("appearance.subtitle")}>
                 <div className="space-y-4">

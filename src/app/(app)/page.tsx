@@ -76,7 +76,7 @@ export default async function DashboardPage() {
     <Messages namespaces={["dashboard"]}>
       {/* From lg up the dashboard fits the screen: no page scroll, long lists scroll inside their
           panel. Smaller screens scroll the page as usual. */}
-      <div className="h-full overflow-y-auto px-3 py-3 text-white md:px-6 lg:overflow-hidden">
+      <div className="h-full overflow-y-auto px-3 pt-3 pb-20 text-white md:px-6 lg:overflow-hidden">
         <main className="mx-auto flex w-full flex-col gap-4 lg:h-full">
           <HeroSection
             monthLabel={monthLabel}

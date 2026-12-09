@@ -41,6 +41,8 @@
     "goalAdded": "{name} πρόσθεσε {amount} στον στόχο «{goal}»",
     "goalWithdrawn": "{name} αφαίρεσε {amount} από τον στόχο «{goal}»",
     "expenseAdded": "{name} πρόσθεσε το έξοδο «{title}» ({amount})",
+    "expensesImported_one": "{name} εισήγαγε {count} έξοδο από αντίγραφο κίνησης λογαριασμού",
+    "expensesImported_other": "{name} εισήγαγε {count} έξοδα από αντίγραφο κίνησης λογαριασμού",
     "expenseDeleted": "{name} διέγραψε το έξοδο «{title}»",
     "remindersUpdated": "{name} ενημέρωσε τις υπενθυμίσεις",
     "billPaid": "{name} σημείωσε το {title} ως πληρωμένο",

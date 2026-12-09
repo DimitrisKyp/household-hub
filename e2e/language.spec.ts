@@ -7,7 +7,18 @@ import { today } from "./helpers/dates.ts";
 
 // English and Greek. The language is a per-user choice (Account page), kept in a cookie; visitors
 // who haven't chosen get their browser's preference.
-const APP_PAGES = ["/", "/budget", "/categories", "/transactions", "/insights", "/goals", "/reminders", "/members", "/account"];
+const APP_PAGES = [
+  "/",
+  "/budget",
+  "/categories",
+  "/transactions",
+  "/transactions/import",
+  "/insights",
+  "/goals",
+  "/reminders",
+  "/members",
+  "/account",
+];
 const PUBLIC_PAGES = ["/sign-in", "/sign-up", "/forgot-password"];
 // A message that's missing shows as "namespace.key" (see i18n/translate.ts).
 const MISSING_MESSAGE =

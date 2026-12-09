@@ -13,6 +13,7 @@
     "until": "Until {to}"
   },
   "backToDashboard": "Back to dashboard",
+  "importStatement": "Import a bank statement",
   "filtersPanel": {
     "title": "Filters",
     "subtitle": "Pick a range, or narrow it down further."
@@ -59,5 +60,99 @@
     "confirmDelete": "Delete {title}?",
     "locked": "Locked",
     "deleteRules": "You can delete expenses you added, and anyone's within 24 hours of it being added. A month closes for changes at the end of the following month. The owner can change anything."
+  },
+  "import": {
+    "metaTitle": "Import a bank statement",
+    "heading": "Import a bank statement.",
+    "intro": "Upload the list of transactions you download from your bank's e-banking. You check every row before anything is added, and a statement imported twice adds nothing twice.",
+    "back": "Back to transactions",
+    "panelTitle": "Statement file",
+    "panelSubtitle": "Money going out becomes expenses; money coming in is left out.",
+    "viewerNote": "Only the owner and editors can import statements.",
+    "file": "Statement file",
+    "fileHint": "CSV or Excel (.xlsx, or the .xls some banks give), up to 900 KB. PDF statements can't be read: export the transactions as Excel or CSV instead.",
+    "read": "Read statement",
+    "errors": {
+      "tooBig": "That file is too large (over 900 KB). Export a shorter period.",
+      "empty": "That file is empty.",
+      "unsupported": "That file type can't be read (PDF or old Excel). Export the transactions as CSV or .xlsx instead.",
+      "unreadable": "That file couldn't be read. Export the transactions as CSV or .xlsx and try again.",
+      "noColumns": "No date and amount columns were found in that file. Make sure it's the list of transactions, exported as CSV or Excel.",
+      "badMapping": "Those columns don't fit this file. Choose them again.",
+      "invalid": "Something in the import didn't look right. Read the statement again and retry.",
+      "categoryGone": "A chosen category was archived or deleted meanwhile. Read the statement again.",
+      "memberGone": "The chosen member is no longer in the household. Choose another payer."
+    },
+    "found_one": "{count} payment from {from} to {to}.",
+    "found_other": "{count} payments from {from} to {to}.",
+    "nothingOut": "No money going out was found in this file.",
+    "moneyIn_one": "{count} incoming payment is left out.",
+    "moneyIn_other": "{count} incoming payments are left out.",
+    "alreadyThere_one": "{count} was imported before.",
+    "alreadyThere_other": "{count} were imported before.",
+    "possibleDuplicates_one": "{count} may already be in the app (same day and amount as an expense added by hand): not selected, check it.",
+    "possibleDuplicates_other": "{count} may already be in the app (same day and amount as an expense added by hand): not selected, check them.",
+    "closedRows_one": "{count} is in a month closed for changes.",
+    "closedRows_other": "{count} are in a month closed for changes.",
+    "previewLabel": "Preview of {file}",
+    "columnN": "Column {n}",
+    "mapping": {
+      "summary": "Read with: date “{date}”, description “{description}”, amount “{amount}” (+ or −).",
+      "summarySplit": "Read with: date “{date}”, description “{description}”, out “{debit}”, in “{credit}”.",
+      "change": "Wrong columns? Change them",
+      "date": "Date column",
+      "description": "Description column",
+      "amount": "Amount column",
+      "debit": "Money out column",
+      "credit": "Money in column",
+      "sign": "Charge or credit column",
+      "apply": "Read again",
+      "summarySign": "Read with: date “{date}”, description “{description}”, amount “{amount}”, charge or credit from “{sign}”.",
+      "noSign": "None: amounts have + or −",
+      "signHint": "Some banks show every amount without a sign and say in another column whether it was a charge (Χ) or a credit (Π), such as Alpha Bank's “Πρόσημο ποσού”. Pick that column here."
+    },
+    "paidBy": "Paid by",
+    "notSet": "Not set",
+    "bulkCategory": "Category for selected rows without one",
+    "otherNew": "Other",
+    "choose": "Choose…",
+    "applyBulk": "Apply",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "tableCaption": "Transactions in the statement",
+    "columns": {
+      "import": "Import",
+      "status": "Status"
+    },
+    "importRow": "Import {title}, {date}",
+    "descriptionOf": "Description of the {amount} payment on {date}",
+    "categoryOf": "Category of {title}",
+    "status": {
+      "new": "New",
+      "imported": "Imported",
+      "possibleDuplicate": "Check",
+      "closed": "Closed month"
+    },
+    "matches": "Matches “{title}”",
+    "missingCategory_one": "Choose a category for {count} selected row.",
+    "missingCategory_other": "Choose a category for {count} selected rows.",
+    "selectedSummary_one": "{count} expense selected, {total}.",
+    "selectedSummary_other": "{count} expenses selected, {total}.",
+    "submit_one": "Import {count} expense",
+    "submit_other": "Import {count} expenses",
+    "done": {
+      "imported_one": "Imported {count} expense.",
+      "imported_other": "Imported {count} expenses.",
+      "alreadyImported_one": "{count} was already there.",
+      "alreadyImported_other": "{count} were already there.",
+      "closed_one": "{count} was skipped: its month is closed for changes.",
+      "closed_other": "{count} were skipped: their month is closed for changes.",
+      "view": "View transactions",
+      "another": "Import another statement"
+    },
+    "dates": {
+      "legend": "Dates to import",
+      "showing": "Showing {shown} of {count}."
+    }
   }
 }

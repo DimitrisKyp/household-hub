@@ -13,6 +13,7 @@ const APP_PAGES = [
   "/budget",
   "/categories",
   "/transactions",
+  "/transactions/import",
   "/insights",
   "/goals",
   "/reminders",

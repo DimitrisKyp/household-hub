@@ -153,7 +153,7 @@ export default function MonthSummary({
             <select
               name="month"
               defaultValue={month.slice(0, 7)}
-              className="rounded-lg border border-white/15 bg-slate-950/60 px-3 py-2 text-sm text-white"
+              className="rounded-control border-line h-10 min-w-40 border bg-slate-950/60 px-3 text-sm text-white"
             >
               {months.map(option => (
                 <option key={option.value} value={option.value}>
@@ -162,12 +162,12 @@ export default function MonthSummary({
               ))}
             </select>
           </label>
-          <button type="submit" className={buttonClasses({ variant: "secondary" })}>
+          <button type="submit" className={buttonClasses({ variant: "secondary", size: "sm", className: "h-10 py-0" })}>
             {t("aiSummary.show")}
           </button>
         </form>
         {canStart ? (
-          <Button type="button" onClick={write} pending={busy} disabled={busy}>
+          <Button type="button" size="sm" className="h-10 py-0" onClick={write} pending={busy} disabled={busy}>
             {busy ? t("aiSummary.writingButton") : summary ? t("aiSummary.rewrite") : t("aiSummary.write", { month: monthLabel })}
           </Button>
         ) : null}

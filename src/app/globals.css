@@ -20,6 +20,10 @@
   color-scheme: dark;
   --page-gradient: radial-gradient(circle at top, #1e293b 0%, #0f172a 45%, #020617 100%);
   --focus-ring: var(--color-cyan-300);
+  /* Filled danger buttons (bg-danger): a clear red with dark text, like the green success button. */
+  --danger: #ef4444;
+  --danger-hover: #f87171;
+  --on-danger: #020617;
 
   /* Charts: validated with the dataviz palette checker on the panel surface (#1b2335). */
   --chart-positive: #3987e5;
@@ -34,6 +38,9 @@
   color-scheme: light;
   --page-gradient: radial-gradient(circle at top, #ffffff 0%, #f1f5f9 50%, #e2e8f0 100%);
   --focus-ring: #0e7490;
+  --danger: #ef4444;
+  --danger-hover: #f87171;
+  --on-danger: #020617;
   --chart-positive: #2a78d6; /* validated on the light panel surface (#e5e9ee) */
   --chart-negative: #e34948;
   --chart-reference: #57534e;
@@ -74,6 +81,9 @@
     color-scheme: light;
     --page-gradient: radial-gradient(circle at top, #ffffff 0%, #f1f5f9 50%, #e2e8f0 100%);
     --focus-ring: #0e7490;
+    --danger: #ef4444;
+    --danger-hover: #f87171;
+    --on-danger: #020617;
     --chart-positive: #2a78d6;
     --chart-negative: #e34948;
     --chart-reference: #57534e;
@@ -119,6 +129,9 @@
   --color-accent: var(--color-cyan-500);
   --color-accent-hover: var(--color-cyan-400);
   --color-on-accent: var(--color-slate-950);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-on-danger: var(--on-danger);
   --color-ink: var(--color-white);
   --color-ink-muted: var(--color-slate-400);
   --color-surface: var(--color-slate-950);
@@ -137,6 +150,20 @@ body {
 body {
   font-family: var(--font-text, var(--font-geist-sans)), Arial, Helvetica, sans-serif;
   overflow: hidden;
+}
+
+/* A hand over everything that can be clicked (Tailwind v4 leaves buttons with the default arrow).
+   In the base layer, so a utility like cursor-wait (a busy button) still wins. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary,
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="date"], [type="color"], [type="range"]):not(:disabled),
+  input[type="file"]:not(:disabled)::file-selector-button,
+  label:has(> input:is([type="checkbox"], [type="radio"]):not(:disabled)) {
+    cursor: pointer;
+  }
 }
 
 /* ── Accessibility ─────────────────────────────────────────── */

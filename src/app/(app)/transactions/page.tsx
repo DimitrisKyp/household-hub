@@ -53,7 +53,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
 
   return (
     <Messages namespaces={["transactions"]}>
-      <div className="h-full overflow-y-auto px-3 py-3 text-white md:px-6">
+      <div className="h-full overflow-y-auto px-3 pt-3 pb-20 text-white md:px-6">
         <main className="mx-auto flex w-full flex-col gap-4">
           <section className="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-2xl shadow-black/20 md:p-5">
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -67,9 +67,16 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                   <p className="text-xs text-rose-200">{t("summary", { count: t("count", { count: result.count }), range: rangeLabel })}</p>
                   <p className="text-xl leading-tight font-semibold">{formatMoney(result.total, currency, locale)}</p>
                 </div>
-                <Link href="/" className={buttonClasses({ variant: "secondary", size: "pill", className: "w-fit" })}>
-                  {t("backToDashboard")}
-                </Link>
+                <div className="flex flex-wrap gap-2 md:justify-end">
+                  {canEdit ? (
+                    <Link href="/transactions/import" className={buttonClasses({ variant: "secondary", size: "pill", className: "w-fit" })}>
+                      {t("importStatement")}
+                    </Link>
+                  ) : null}
+                  <Link href="/" className={buttonClasses({ variant: "secondary", size: "pill", className: "w-fit" })}>
+                    {t("backToDashboard")}
+                  </Link>
+                </div>
               </div>
             </div>
           </section>

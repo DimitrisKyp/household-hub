@@ -16,7 +16,18 @@ function InitialsAvatar({ name, avatarUrl }: { name: string; avatarUrl: string |
     .toUpperCase();
 
   if (avatarUrl) {
-    return <Image src={avatarUrl} alt={name} width={44} height={44} className="h-11 w-11 rounded-full object-cover ring-2 ring-white/10" />;
+    return (
+      <Image
+        src={avatarUrl}
+        alt={name}
+        width={44}
+        height={44}
+        // An uploaded photo (/api/avatar/…) is already small, and needs the signed-in user's cookie,
+        // which the image optimizer wouldn't send: the browser loads it directly.
+        unoptimized={avatarUrl.startsWith("/")}
+        className="h-11 w-11 rounded-full object-cover ring-2 ring-white/10"
+      />
+    );
   }
 
   return (

@@ -245,6 +245,45 @@ and model as the month summary, and is hidden without one.
   `src/components/Assistant/` (the button and the window, mounted in the app layout). The stand-ins in
   `e2e/ai-stub.mts` call tools too (`e2e/assistant.spec.ts`).
 
+## Importing bank statements
+
+**Transactions → Import a bank statement** reads the list of transactions exported from a bank's
+e-banking (CSV, Excel .xlsx, or the HTML table some banks save as .xls; not PDF or old binary .xls),
+up to 900 KB and 2,000 rows. Nothing is saved until you click Import. Owner and editors only.
+
+- **Columns:** found from the header row in Greek or English (`Ημερομηνία`, `Αιτιολογία`, `Ποσό`,
+  `Χρέωση`/`Πίστωση`, `Χ/Π`, `Date`, `Amount`…), below any account details. Amounts like `1.234,56`
+  and dates like `03/11/2026` are read. Amounts without a sign take it from a charge/credit column
+  (`Χ`/`Π`, e.g. Alpha Bank's `Πρόσημο ποσού`). If the guess is wrong, "Wrong columns? Change them"
+  picks the date, description, amount and Χ/Π columns by hand.
+- **Dates to import:** From/To above the table limit which rows are shown and imported.
+- **What's offered:** money going out only (income is on the Finances page). Rows imported before are
+  marked and can't be added again. Rows with the same day and amount as an expense typed in by hand
+  are shown unselected. Rows in a month closed for changes are left out.
+- **Categories:** suggested from the category used most for earlier expenses with the same
+  description; the rest start in "Other" (a category named Other, Άλλα, Λοιπά or Διάφορα). Every row's
+  category can be changed. A household without one gets "Other" when an import first uses it (an
+  archived one is restored); new households start with it. Card and reference numbers are dropped
+  from the bank's description.
+- **No duplicates:** each imported expense stores a fingerprint of its bank transaction
+  (`expense.import_key`, unique per household): date, amount, description, and how many identical ones
+  came before it in the file. Importing the same statement, or one covering the same days, adds
+  nothing twice.
+- **How it works:** `src/lib/statement-file.ts` (reading the file), `src/lib/statement-import.ts`
+  (columns, amounts, dates, fingerprints), `src/lib/services/statement-import.ts` (preview and
+  import), `src/components/Transactions/StatementImport.tsx`. Tests: `tests/unit/statement-import.test.ts`
+  and `e2e/statement-import.spec.ts`.
+
+## Profile photos
+
+**Account → Profile → Choose a photo** takes any picture the browser can open. The browser crops it to
+the middle square and makes it a 256×256 JPEG before sending (`src/components/Account/PhotoForm.tsx`).
+The server accepts only JPEG, PNG or WebP up to 200 KB, checked from the file's first bytes, never
+SVG (`src/lib/services/avatars.ts`). Photos are stored in the database (table `user_avatar`), not in a
+file store. `/api/avatar/<user id>?v=<version>` serves a photo to its owner and the members of their
+household only, and is cached by the browser until the photo changes. Without an uploaded photo, the
+top bar shows the Google profile picture, or the person's initials.
+
 ## Database commands
 
 | Command                | What it does                                                |

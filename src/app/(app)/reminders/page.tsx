@@ -161,7 +161,7 @@ export default async function RemindersPage({ searchParams }: PageProps<"/remind
 
   return (
     <Messages namespaces={["reminders"]}>
-      <div className="h-full overflow-y-auto px-3 py-3 text-white md:px-6">
+      <div className="h-full overflow-y-auto px-3 pt-3 pb-20 text-white md:px-6">
         <main className="mx-auto flex w-full flex-col gap-4">
           <section className="border-line rounded-2xl border bg-white/5 p-4 shadow-2xl shadow-black/20 md:p-5">
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">

@@ -7,8 +7,8 @@ Finished items move to DONE.md.
 Live at https://nestestia.com on Vercel + Supabase (DEPLOYMENT.md).
 
 - [ ] **AI release (month summary + assistant):** add `GEMINI_API_KEY` (free tier) to Vercel's Production
-      environment variables (without a key the AI features stay hidden), run migration 0010
-      (`ai_chat_turn`) against production (DEPLOYMENT.md, "Releasing"), then merge the PR to `main`.
+      environment variables (without a key the AI features stay hidden), then merge the PR to `main`.
+      Migration 0010 (`ai_chat_turn`) is already applied to production.
       README, "AI month summary" and "AI assistant".
 
 ## Features

@@ -50,6 +50,8 @@ const DEFAULT_CATEGORIES: [key: string, monthlyLimit: number | null, isArchived:
   ["bills", 380, false],
   ["subscriptions", null, false],
   ["car", null, false],
+  // Where imported bank transactions go when nothing better is known (services/statement-import.ts).
+  ["other", null, false],
   ["transport", null, true],
   ["leisure", null, true],
   ["housing", null, true],

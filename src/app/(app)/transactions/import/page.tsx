@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import Panel from "@/components/Panel";
+import StatementImport from "@/components/Transactions/StatementImport";
+import { buttonClasses } from "@/components/ui/Button";
+import Messages from "@/i18n/MessagesProvider";
+import { getTranslations } from "@/i18n/server";
+import { requireHousehold } from "@/lib/dal";
+import { can } from "@/lib/policy";
+import { listCategories } from "@/lib/services/categories";
+import { listMembers } from "@/lib/services/members";
+import { MAX_STATEMENT_BYTES } from "@/lib/statement-file";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [t, common] = await Promise.all([getTranslations("transactions"), getTranslations("common")]);
+  return { title: common("pageTitle", { page: t("import.metaTitle") }) };
+}
+
+export default async function ImportStatementPage() {
+  const ctx = await requireHousehold();
+  const t = await getTranslations("transactions");
+  const canImport = can(ctx.subject, "expense.create");
+  const [categories, members] = canImport ? await Promise.all([listCategories(ctx), listMembers(ctx)]) : [[], []];
+
+  return (
+    <Messages namespaces={["transactions"]}>
+      <div className="h-full overflow-y-auto px-3 py-3 text-white md:px-6">
+        <main className="mx-auto flex w-full flex-col gap-4">
+          <section className="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-2xl shadow-black/20 md:p-5">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className="text-base font-semibold tracking-[0.35em] text-cyan-300 uppercase">{t("eyebrow")}</p>
+                <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-4xl">{t("import.heading")}</h1>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{t("import.intro")}</p>
+              </div>
+              <Link href="/transactions" className={buttonClasses({ variant: "secondary", size: "pill", className: "w-fit" })}>
+                {t("import.back")}
+              </Link>
+            </div>
+          </section>
+
+          <Panel title={t("import.panelTitle")} subtitle={t("import.panelSubtitle")}>
+            {canImport ? (
+              <StatementImport
+                categories={categories.map(({ id, name }) => ({ id, name }))}
+                members={members.map(({ userId, name }) => ({ id: userId, name }))}
+                currentUserId={ctx.user.id}
+                currency={ctx.currency}
+                maxBytes={MAX_STATEMENT_BYTES}
+              />
+            ) : (
+              <p className="text-sm text-slate-300">{t("import.viewerNote")}</p>
+            )}
+          </Panel>
+        </main>
+      </div>
+    </Messages>
+  );
+}

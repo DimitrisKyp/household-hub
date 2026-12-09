@@ -108,7 +108,8 @@
     "utilities": "Utilities",
     "subscriptions": "Subscriptions",
     "car": "Car",
-    "insurance": "Insurance"
+    "insurance": "Insurance",
+    "other": "Other"
   },
   "success": {
     "added": "{name} added.",

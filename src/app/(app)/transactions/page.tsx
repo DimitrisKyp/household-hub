@@ -67,9 +67,16 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                   <p className="text-xs text-rose-200">{t("summary", { count: t("count", { count: result.count }), range: rangeLabel })}</p>
                   <p className="text-xl leading-tight font-semibold">{formatMoney(result.total, currency, locale)}</p>
                 </div>
-                <Link href="/" className={buttonClasses({ variant: "secondary", size: "pill", className: "w-fit" })}>
-                  {t("backToDashboard")}
-                </Link>
+                <div className="flex flex-wrap gap-2 md:justify-end">
+                  {canEdit ? (
+                    <Link href="/transactions/import" className={buttonClasses({ variant: "secondary", size: "pill", className: "w-fit" })}>
+                      {t("importStatement")}
+                    </Link>
+                  ) : null}
+                  <Link href="/" className={buttonClasses({ variant: "secondary", size: "pill", className: "w-fit" })}>
+                    {t("backToDashboard")}
+                  </Link>
+                </div>
               </div>
             </div>
           </section>

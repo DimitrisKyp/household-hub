@@ -162,10 +162,15 @@ export const expense = pgTable(
     createdByUserId: text("created_by_user_id").references(() => user.id, {
       onDelete: "set null",
     }),
+    /** Set for expenses imported from a bank statement: a fingerprint of the bank's transaction
+     *  (lib/statement-import.ts), so importing the same statement again adds nothing twice. */
+    importKey: varchar("import_key", { length: 64 }),
     ...timestamps,
   },
   t => [
     check("expense_amount_chk", sql`${t.amount} > 0`),
+    // NULLs never clash in a unique index, so expenses added by hand aren't affected.
+    uniqueIndex("expense_household_import_key_idx").on(t.householdId, t.importKey),
     // Monthly reports filter on (household, date range), e.g. spent_on >= '2026-11-01'.
     index("expense_household_spent_on_idx").on(t.householdId, t.spentOn),
     index("expense_category_idx").on(t.categoryId),

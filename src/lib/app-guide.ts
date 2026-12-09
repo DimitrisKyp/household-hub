@@ -29,7 +29,8 @@ ${CLOSED_MONTHS}`,
 
   transactions: `"Transactions" lists all expenses with filters. In "Filters": "Date range" presets ("This month", "Last month", "Last 90 days", "This year", "All time"), "Search" (words in the description), "From"/"To", "Category" (archived ones are marked "… (archived)"), "Paid by". Click "Apply", or "Reset". The filters are in the page's address, so a view can be bookmarked or shared.
 "Results" shows "Date", "Description", "Category", "Paid by", "Amount", with the count and total of everything that matches. Click a column heading to sort. 25 per page: "← Newer" / "Older →".
-"Delete" on a row: owner and editor, under the rules below. Viewers only browse. Expenses are added on the Dashboard.
+"Delete" on a row: owner and editor, under the rules below. Viewers only browse. Expenses are added on the Dashboard, or imported from a bank statement.
+"Import a bank statement" (owner and editor) reads the list of transactions exported from e-banking as CSV or Excel (PDF statements can't be read). Choose the "Statement file", then "Read statement". Only money going out is offered. Each row shows a status: "New", "Imported" (imported before, so it isn't added twice), "Check" (same day and amount as an expense added by hand, left unselected) or "Closed month". Categories are suggested from earlier expenses with the same description; the rest start in "Other" (created on import if the household has none). Every row's category can be changed, or set for many at once with "Category for selected rows without one" and "Apply". "Dates to import" ("From"/"To") limits the rows shown and imported. Pick "Paid by", then "Import … expenses". If the columns were read wrong, "Wrong columns? Change them": the date, description and amount columns, and the "Charge or credit column" for banks that show amounts without a sign (such as Alpha Bank's «Πρόσημο ποσού» column); then "Read again".
 
 ${CLOSED_MONTHS}`,
 

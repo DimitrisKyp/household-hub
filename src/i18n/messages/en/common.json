@@ -41,6 +41,8 @@
     "goalAdded": "{name} added {amount} to {goal}",
     "goalWithdrawn": "{name} took {amount} from {goal}",
     "expenseAdded": "{name} added {title} ({amount})",
+    "expensesImported_one": "{name} imported {count} expense from a bank statement",
+    "expensesImported_other": "{name} imported {count} expenses from a bank statement",
     "expenseDeleted": "{name} deleted {title}",
     "remindersUpdated": "{name} updated the reminders",
     "billPaid": "{name} marked {title} as paid",

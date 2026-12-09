@@ -60,6 +60,10 @@ export default defineConfig({
       // Real environment variables take precedence over .env.local, so the app uses the test database.
       env: {
         DATABASE_URL: testDatabaseUrl(),
+        // Empty, so the production values in .env.production.local (which `npm start` reads) don't
+        // apply: live updates listen on the test database, with the default pool.
+        LIVE_DATABASE_URL: "",
+        DATABASE_POOL_MAX: "",
         BETTER_AUTH_URL: BASE_URL,
         BETTER_AUTH_SECRET: process.env.E2E_AUTH_SECRET ?? "e2e-only-secret-not-used-anywhere-else-0123456789",
         // No emails leave the test server: without SMTP the app refuses to send in production.

@@ -32,7 +32,7 @@ dashboard), and there are **no downloadable backups**, so make your own (see "Ba
 1. **Add New → Project** → import the GitHub repo. Framework: Next.js (detected).
 2. **Settings → Environment Variables**, for **Production only** (untick Preview and Development, so
    preview deployments of `develop` can't reach the live database). On the import screen, paste the
-   lines from `.env.vercel.local` into the first Key field of **Environment Variables**:
+   lines from `.env.production.local` into the first Key field of **Environment Variables**:
 
    | Variable             | Value                                                  |
    | -------------------- | ------------------------------------------------------ |
@@ -93,14 +93,10 @@ browser → nestestia.com (Cloudflare Worker) → VS Code tunnel (*.devtunnels.m
    shows two name servers. At papaki.com, open the domain's **Name servers** and replace papaki's
    with Cloudflare's. The domain stays registered at papaki; DNS (including the email records for
    Resend) is now managed in Cloudflare. The switch can take a few hours.
-2. **Public address of the app**: create `.env.production.local` (git-ignored, read only by
-   `npm run build` and `npm start`, not by `npm run dev`) with:
-   ```
-   BETTER_AUTH_URL=https://nestestia.com
-   ```
-   Add `SMTP_URL` and `EMAIL_FROM` there too once email is set up (see [Email](#email)). Until then
-   the app sends no emails in this mode, so invitations and password resets won't arrive; signing
-   in with an existing, confirmed account works. It uses the database from `.env.local`.
+2. **The live site's settings**: `.env.production.local` (git-ignored) holds the same values as
+   Vercel: the Supabase database, `BETTER_AUTH_URL=https://nestestia.com`, email and the rest.
+   `npm run build` and `npm start` read it (`npm run dev` doesn't), so in this mode the PC serves the
+   live data from Supabase and sends real emails.
 3. **Forward the port** once to get the tunnel address: start the app (below), then in VS Code open
    the **Ports** panel (next to Terminal) → **Forward a Port** → `3000`. Right-click it →
    **Port Visibility** → **Public**. Copy the **Forwarded Address**, e.g.
@@ -119,7 +115,6 @@ browser → nestestia.com (Cloudflare Worker) → VS Code tunnel (*.devtunnels.m
 ### Every time you want the site online
 
 ```bash
-npm run db:start
 npm run build        # again after code changes, and after the browser tests (they rebuild it)
 npm start
 ```
@@ -127,6 +122,9 @@ npm start
 Then make sure VS Code's **Ports** panel shows port 3000 forwarded, and open https://nestestia.com.
 Close it with Ctrl+C (or close VS Code), and the site shows "Currently offline".
 
+- **`npm run build` and `npm start` on this PC always use the live database and send real emails**,
+  since they read `.env.production.local`. Develop with `npm run dev`, which uses `.env.local`. The
+  browser tests are safe: they override the database and email settings.
 - **Use https://nestestia.com, not localhost**, while running this way: sign-in only accepts the
   address in `BETTER_AUTH_URL`. For everyday development keep using `npm run dev` and localhost.
 - **If the forwarded address changes** (VS Code gives a new one), update `TUNNEL_URL` in the Worker.
@@ -134,7 +132,7 @@ Close it with Ctrl+C (or close VS Code), and the site shows "Currently offline".
   (`next.config.mts`). Anything else (no answer, or the tunnel's own error page) means offline.
 - The tunnel address itself is public too, but hard to guess, and every page still needs a sign-in.
 - **Moving to a real server later**: delete the Worker's custom domains (or the Worker), point
-  `nestestia.com` at the server, and delete `.env.production.local`.
+  `nestestia.com` at the server, and copy the values from `.env.production.local` into its settings.
 
 ## Feature settings on the live site
 

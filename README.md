@@ -74,7 +74,7 @@ npm run db:migrate   # create the tables
 - Saves the database admin (`postgres`) password in
   `%LOCALAPPDATA%\household-hub\postgres-superuser-password.txt`.
 
-Every setting the app reads is listed, with what it's for, in [`.env.example`](.env.example). Copy the
+The main settings are listed, with what they're for, in [`.env.example`](.env.example). Copy the
 ones you need into `.env.local`.
 
 ## Starting the app (every day)

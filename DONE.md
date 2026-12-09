@@ -21,6 +21,12 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ### AI features
 
+- [x] **Tool calling and AI interfaces:** "Ask about your household (AI)" on Insights. The model
+      answers with read-only tools (spending by month, expense search, budget overview) in a tool
+      loop written for both Gemini and Claude. The UI shows each question at once (optimistic, with
+      Retry/Remove when it fails), streams the answer, and shows uncertainty: what each answer is
+      based on, partial searches, answers that looked nothing up. Daily limit in `ai_chat_turn`
+      (migration 0010). README, "Ask about your household". (2bed629)
 - [x] **Free model for the showcase:** the month summary runs on Gemini 3.5 Flash-Lite's free tier
       by default (`GEMINI_API_KEY`), with Claude still supported (`ANTHROPIC_API_KEY`). Both sit
       behind one provider interface (`src/lib/ai/`); retries, timeouts and errors handled per

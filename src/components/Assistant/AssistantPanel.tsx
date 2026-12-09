@@ -1,6 +1,8 @@
 "use client";
-// "Ask about your household" on the Insights page: a chat where the AI model answers questions about
-// the household's money, looking the numbers up with read-only tools (/api/insights/chat).
+// The AI assistant's window, open from the "Ask AI" button on every page (AssistantLauncher): a
+// chat where the model answers questions about the household's money and about using the app,
+// looking things up with read-only tools (/api/assistant). It stays mounted while moving between
+// pages, so the conversation carries on; it's gone after a reload.
 //
 // - Optimistic: a question shows in the conversation at once, marked "Sending…" until the server
 //   accepts it (its first event). If it fails before any answer, it stays there marked "Not sent",
@@ -8,11 +10,12 @@
 // - Streaming: the answer is shown as it's written, and each lookup as it's made ("Looking up…").
 // - Uncertainty: under each answer, what it's based on (the lookups, and when a search read only
 //   some of the expenses it matched); a note when it looked nothing up, or stopped early.
-// The conversation lives in this component only: it's gone after leaving the page, by design.
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+// - A non-modal dialog: the page stays usable beside it. Escape closes it.
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Button from "@/components/ui/Button";
 import { useTranslations } from "@/i18n/client";
-import { CHAT_DAILY_LIMIT, MAX_QUESTION_LENGTH, type ChatError, type ChatEvent, type ChatSource } from "@/lib/household-chat-shared";
+import { CHAT_DAILY_LIMIT, MAX_QUESTION_LENGTH, type ChatError, type ChatEvent, type ChatSource } from "@/lib/assistant-shared";
 
 type Question = { id: number; role: "user"; text: string; status: "sending" | "sent" | "failed"; error?: ChatError };
 type Answer = {
@@ -26,14 +29,20 @@ type Answer = {
 };
 type Message = Question | Answer;
 
-type Props = {
+export type AssistantPanelProps = {
+  open: boolean;
+  onClose: () => void;
+  /** The window's id, for the button that opens it (aria-controls). */
+  id: string;
   /** Its name as shown to people ("Gemini 3.5 Flash-Lite"). */
   modelLabel: string;
+  /** Who gets the questions ("gemini", "anthropic"): the note on where the data goes. */
+  provider: "gemini" | "anthropic";
   /** For the months and dates in the sources ("en-GB"). */
   dateLocale: string;
 };
 
-const SUGGESTIONS = ["thisMonth", "biggest", "limits"] as const;
+const SUGGESTIONS = ["thisMonth", "limits", "invite", "thisPage"] as const;
 
 /** The conversation as the server takes it: each question that was answered, and its answer. */
 function conversation(messages: Message[]) {
@@ -47,8 +56,10 @@ function conversation(messages: Message[]) {
   return turns;
 }
 
-export default function AskHousehold({ modelLabel, dateLocale }: Props) {
-  const t = useTranslations("insights");
+export default function AssistantPanel({ open, onClose, id, modelLabel, provider, dateLocale }: AssistantPanelProps) {
+  const t = useTranslations("assistant");
+  const pathname = usePathname();
+  const titleId = useId();
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [announcement, setAnnouncement] = useState("");
@@ -57,8 +68,12 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
-  // Leaving the page stops the request (and the server stops the model).
+  // Signing out (the layout goes away) stops the request, and the server stops the model.
   useEffect(() => () => abort.current?.abort(), []);
+  // Opening it puts the cursor in the question.
+  useEffect(() => {
+    if (open) input.current?.focus();
+  }, [open]);
   // Keep the newest message in view as the answer grows.
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -80,7 +95,9 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
       { id: questionId, role: "user", text: question, status: "sending" },
       { id: answerId, role: "assistant", text: "", sources: [], status: "streaming" },
     ]);
-    setAnnouncement(t("chat.thinking"));
+    setAnnouncement(t("thinking"));
+    // A suggestion's button goes away once asked: keep the focus in the window, on the next question.
+    input.current?.focus();
 
     abort.current?.abort();
     const controller = new AbortController();
@@ -106,10 +123,10 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
     };
 
     try {
-      const response = await fetch("/api/insights/chat", {
+      const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: [...conversation(before), { role: "user", text: question }] }),
+        body: JSON.stringify({ messages: [...conversation(before), { role: "user", text: question }], page: pathname }),
         signal: controller.signal,
       });
       if (!response.body || !response.headers.get("Content-Type")?.includes("ndjson")) return fail("failed");
@@ -137,7 +154,7 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
             update(answerId, message => ({ ...message, sources: [...(message as Answer).sources, event.source] }) as Answer);
           } else {
             update(answerId, message => ({ ...message, status: event.status }) as Answer);
-            setAnnouncement(t("chat.ready"));
+            setAnnouncement(t("ready"));
             return;
           }
         }
@@ -176,6 +193,13 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
     input.current?.focus();
   }
 
+  function startOver() {
+    abort.current?.abort();
+    setMessages([]);
+    setAnnouncement("");
+    input.current?.focus();
+  }
+
   const month = (value: string) =>
     new Intl.DateTimeFormat(dateLocale, { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}-01T00:00:00Z`));
   const date = (value: string) =>
@@ -184,31 +208,70 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
   /** A lookup in words: "Expenses matching “coffee” in Groceries, 1 Nov 2026 – 30 Nov 2026". */
   function sourceLabel(source: ChatSource) {
     if (source.tool === "spending_by_month") {
-      if (!source.from || !source.to) return t("chat.sources.spendingAny");
+      if (!source.from || !source.to) return t("sources.spendingAny");
       return source.from === source.to
-        ? t("chat.sources.spendingMonth", { month: month(source.from) })
-        : t("chat.sources.spending", { from: month(source.from), to: month(source.to) });
+        ? t("sources.spendingMonth", { month: month(source.from) })
+        : t("sources.spending", { from: month(source.from), to: month(source.to) });
     }
-    if (source.tool === "budget_overview") return t("chat.sources.budget");
+    if (source.tool === "budget_overview") return t("sources.budget");
+    if (source.tool === "app_help") return t("sources.help", { topic: source.topic ? t(`topics.${source.topic}`) : "…" });
     const parts = [
-      source.text ? t("chat.sources.matching", { text: source.text }) : null,
-      source.category ? t("chat.sources.inCategory", { category: source.category }) : null,
+      source.text ? t("sources.matching", { text: source.text }) : null,
+      source.category ? t("sources.inCategory", { category: source.category }) : null,
       source.from || source.to
-        ? t("chat.sources.between", { from: source.from ? date(source.from) : "…", to: source.to ? date(source.to) : "…" })
-        : t("chat.sources.allTime"),
+        ? t("sources.between", { from: source.from ? date(source.from) : "…", to: source.to ? date(source.to) : "…" })
+        : t("sources.allTime"),
     ].filter(Boolean);
-    return t("chat.sources.expenses", { details: parts.join(", ") });
+    return t("sources.expenses", { details: parts.join(", ") });
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div
+      id={id}
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby={titleId}
+      hidden={!open}
+      onKeyDown={event => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          onClose();
+        }
+      }}
+      className="fixed inset-x-2 top-16 bottom-2 z-50 flex flex-col gap-3 rounded-2xl border border-white/10 bg-slate-900/95 p-4 text-white shadow-2xl shadow-black/40 backdrop-blur sm:inset-x-auto sm:top-auto sm:right-4 sm:bottom-20 sm:h-[min(40rem,calc(100dvh-7rem))] sm:w-[26rem]"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id={titleId} className="text-lg font-semibold">
+            {t("title")}
+          </h2>
+          <p className="mt-1 text-xs leading-5 text-slate-400">
+            {t("subtitle")} {t(`dataNote.${provider}`)}
+          </p>
+        </div>
+        <div className="flex shrink-0 gap-1">
+          {messages.length ? (
+            <Button type="button" variant="secondary" size="xs" onClick={startOver}>
+              {t("clear")}
+            </Button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("close")}
+            className="rounded-lg border border-white/10 px-2 py-1 text-sm text-slate-300 hover:border-cyan-400/40 hover:text-white"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
       <p className="sr-only" role="status">
         {announcement}
       </p>
 
       {messages.length ? (
-        <div ref={log} className="max-h-[32rem] overflow-y-auto rounded-xl border border-white/10 bg-slate-950/40 p-3">
-          <ol className="flex flex-col gap-3" aria-label={t("chat.conversation")} aria-busy={busy}>
+        <div ref={log} className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-white/10 bg-slate-950/40 p-3">
+          <ol className="flex flex-col gap-3" aria-label={t("conversation")} aria-busy={busy}>
             {messages.map(message =>
               message.role === "user" ? (
                 <li key={message.id} className="flex flex-col items-end gap-1">
@@ -217,20 +280,20 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
                       message.status === "failed" ? "border border-rose-400/40 bg-rose-400/10 text-rose-50" : "bg-cyan-500/15 text-white"
                     } ${message.status === "sending" ? "opacity-70" : ""}`}
                   >
-                    <span className="sr-only">{t("chat.you")} </span>
+                    <span className="sr-only">{t("you")} </span>
                     {message.text}
                   </p>
-                  {message.status === "sending" ? <p className="text-xs text-slate-400">{t("chat.sending")}</p> : null}
+                  {message.status === "sending" ? <p className="text-xs text-slate-400">{t("sending")}</p> : null}
                   {message.status === "failed" ? (
                     <div className="flex flex-wrap items-center justify-end gap-2" role="alert">
                       <p className="text-xs text-rose-200">
-                        {t("chat.notSent")} {t(`chat.errors.${message.error ?? "failed"}`, { limit: CHAT_DAILY_LIMIT })}
+                        {t("notSent")} {t(`errors.${message.error ?? "failed"}`, { limit: CHAT_DAILY_LIMIT })}
                       </p>
                       <Button type="button" variant="secondary" size="xs" onClick={() => retry(message)} disabled={busy}>
-                        {t("chat.retry")}
+                        {t("retry")}
                       </Button>
                       <Button type="button" variant="secondary" size="xs" onClick={() => remove(message)}>
-                        {t("chat.remove")}
+                        {t("remove")}
                       </Button>
                     </div>
                   ) : null}
@@ -238,14 +301,14 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
               ) : (
                 <li key={message.id} className="flex flex-col items-start gap-1.5">
                   <div className="max-w-[92%] rounded-2xl bg-white/5 px-3 py-2 text-sm leading-6 text-slate-100">
-                    <span className="sr-only">{t("chat.assistant")} </span>
+                    <span className="sr-only">{t("assistant")} </span>
                     {message.text ? (
                       <span className="whitespace-pre-wrap">{message.text}</span>
                     ) : (
                       <span className="text-slate-400">
                         {message.sources.length
-                          ? t("chat.lookingUp", { what: sourceLabel(message.sources[message.sources.length - 1]) })
-                          : t("chat.thinking")}
+                          ? t("lookingUp", { what: sourceLabel(message.sources[message.sources.length - 1]) })
+                          : t("thinking")}
                       </span>
                     )}
                     {message.status === "streaming" ? (
@@ -259,19 +322,19 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
                     <div className="flex max-w-[92%] flex-col gap-1 text-xs text-slate-400">
                       {message.sources.length ? (
                         <>
-                          <p>{t("chat.basedOn")}</p>
-                          <ul className="flex flex-col gap-0.5" aria-label={t("chat.basedOn")}>
+                          <p>{t("basedOn")}</p>
+                          <ul className="flex flex-col gap-0.5" aria-label={t("basedOn")}>
                             {message.sources.map((source, index) => (
                               <li key={index} className={source.ok ? "" : "text-amber-200"}>
                                 {source.ok ? "✓ " : "⚠ "}
                                 {sourceLabel(source)}
-                                {!source.ok ? ` (${t("chat.sources.failed")})` : null}
+                                {!source.ok ? ` (${t("sources.failed")})` : null}
                                 {source.ok && source.matched !== undefined && source.read !== undefined ? (
                                   <span className={source.read < source.matched ? "text-amber-200" : ""}>
                                     {" "}
                                     {source.read < source.matched
-                                      ? t("chat.sources.partial", { read: source.read, matched: source.matched })
-                                      : t("chat.sources.found", { count: source.matched })}
+                                      ? t("sources.partial", { read: source.read, matched: source.matched })
+                                      : t("sources.found", { count: source.matched })}
                                   </span>
                                 ) : null}
                               </li>
@@ -279,11 +342,11 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
                           </ul>
                         </>
                       ) : message.status === "done" ? (
-                        <p className="text-amber-200">{t("chat.notChecked")}</p>
+                        <p className="text-amber-200">{t("notChecked")}</p>
                       ) : null}
                       {message.status === "incomplete" ? (
                         <p className="text-amber-200" role={message.error ? "alert" : undefined}>
-                          {message.error ? t(`chat.errors.${message.error}`, { limit: CHAT_DAILY_LIMIT }) : t("chat.cutOff")}
+                          {message.error ? t(`errors.${message.error}`, { limit: CHAT_DAILY_LIMIT }) : t("cutOff")}
                         </p>
                       ) : null}
                     </div>
@@ -294,27 +357,21 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
           </ol>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-slate-300">{t("chat.empty")}</p>
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+          <p className="text-sm text-slate-300">{t("empty")}</p>
           <div className="flex flex-wrap gap-2">
             {SUGGESTIONS.map(key => (
-              <Button
-                key={key}
-                type="button"
-                variant="secondary"
-                size="xs"
-                onClick={() => void ask(t(`chat.suggestions.${key}`), messages)}
-              >
-                {t(`chat.suggestions.${key}`)}
+              <Button key={key} type="button" variant="secondary" size="xs" onClick={() => void ask(t(`suggestions.${key}`), messages)}>
+                {t(`suggestions.${key}`)}
               </Button>
             ))}
           </div>
         </div>
       )}
 
-      <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+      <form onSubmit={submit} className="flex items-end gap-2">
         <label className="flex flex-1 flex-col gap-1 text-xs text-slate-300">
-          {t("chat.question")}
+          {t("question")}
           <textarea
             ref={input}
             value={draft}
@@ -322,15 +379,15 @@ export default function AskHousehold({ modelLabel, dateLocale }: Props) {
             onKeyDown={onKeyDown}
             maxLength={MAX_QUESTION_LENGTH}
             rows={2}
-            placeholder={t("chat.placeholder")}
+            placeholder={t("placeholder")}
             className="resize-y rounded-lg border border-white/15 bg-slate-950/60 px-3 py-2 text-sm text-white placeholder:text-slate-500"
           />
         </label>
         <Button type="submit" size="sm" disabled={busy || !draft.trim()} pending={busy}>
-          {busy ? t("chat.answering") : t("chat.send")}
+          {busy ? t("answering") : t("send")}
         </Button>
       </form>
-      <p className="text-xs text-slate-400">{t("chat.disclaimer", { model: modelLabel })}</p>
+      <p className="text-xs text-slate-400">{t("disclaimer", { model: modelLabel })}</p>
     </div>
   );
 }

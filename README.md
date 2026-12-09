@@ -364,32 +364,40 @@ reads it.
   (shows it as it's written). The browser tests answer with a Gemini stand-in (`e2e/ai-stub.mts`), so
   they never call a real API; `tests/unit/ai-providers.test.ts` runs both providers against it.
 
-## Ask about your household (AI chat)
+## AI assistant
 
-Also on Insights, **Ask about your household (AI)** answers questions such as "What were our
-biggest expenses last month?" The model looks the numbers up itself with three read-only tools
-(tool calling): `spending_by_month`, `find_expenses` (up to 25 of the matches, with their count and
-total) and `budget_overview` (limits, this month's spending, planned income and bills). It uses the
-same key and model as the month summary, and is hidden without one.
+**Ask AI**, at the bottom right of every signed-in page, opens the AI assistant. It answers
+questions about the household's money ("What were our biggest expenses last month?") and about using
+the app ("How do I invite someone?", "What can I do on this page?"). The model looks things up itself
+with four read-only tools (tool calling): `spending_by_month`, `find_expenses` (up to 25 of the
+matches, with their count and total), `budget_overview` (limits, this month's spending, planned income
+and bills) and `app_help` (the app's guide for a topic, `src/lib/app-guide.ts`). It uses the same key
+and model as the month summary, and is hidden without one.
 
 - **Read-only:** there are no tools that change data, and each tool reads through the same services
   and policy checks as the pages, so the model sees only what the asker can see. Every member can ask,
-  viewers too (policy `insights.ask`).
-- **What the page shows:** the question at once ("Sending…" until the server takes it; "Not sent"
+  viewers too (policy `assistant.ask`).
+- **Knows where you are:** each question carries the page it was asked on, so "this page" works.
+- **The app guide:** one entry per page and for getting started, naming buttons and fields exactly as
+  the English pages do. `tests/unit/app-guide.test.ts` fails when a named label no longer exists, so
+  update the guide when a page changes. For Greek, the tool adds the Greek for each of those labels
+  from the message files.
+- **What the window shows:** the question at once ("Sending…" until the server takes it; "Not sent"
   with Retry and Remove if it fails), the answer as it's written, and under it what it's based on: each
   lookup, a warning when a search read only part of what it matched, and a note when an answer looked
-  nothing up.
-- **What is sent:** the question, the conversation so far (its last 12 messages) and the tools'
-  results: dates, amounts, titles and category names. No names of people or email addresses. The
-  conversation isn't stored; it's gone when the page is left.
+  nothing up. The conversation carries on from page to page; "New conversation" starts over.
+- **What is sent:** the question, the conversation so far (its last 12 messages), the page's address
+  and the tools' results: dates, amounts, titles and category names. No names of people or email
+  addresses. The conversation isn't stored; it's gone after a reload.
 - **Cost control:** at most 4 requests to the model per question (the last can't call tools), 40
   questions per household per 24 hours (`CHAT_DAILY_LIMIT`, counted in table `ai_chat_turn` with the
-  token use), questions up to 500 characters. Each one writes an `ai_chat` line to the log.
-- **How it works:** `src/lib/ai/` (`chat()`: the tool loop for both providers), `src/lib/household-chat.ts`
-  (instructions, tool inputs, reading a request), `src/lib/services/household-chat.ts` (the tools),
-  `src/app/api/insights/chat/route.ts` (streams the answer and the lookups),
-  `src/components/Insights/AskHousehold.tsx`. The stand-ins in `e2e/ai-stub.mts` call tools too
-  (`e2e/household-chat.spec.ts`).
+  token use), questions up to 500 characters. The window's code loads only when it's first opened.
+  Each question writes an `ai_chat` line to the log.
+- **How it works:** `src/lib/ai/` (`chat()`: the tool loop for both providers), `src/lib/assistant.ts`
+  (instructions, tool inputs, reading a request), `src/lib/services/assistant.ts` (the tools),
+  `src/app/api/assistant/route.ts` (streams the answer and the lookups),
+  `src/components/Assistant/` (the button and the window, mounted in the app layout). The stand-ins in
+  `e2e/ai-stub.mts` call tools too (`e2e/assistant.spec.ts`).
 
 ## Database commands
 

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ColumnPoint } from "@/components/Insights/ColumnChart";
-import AskHousehold from "@/components/Insights/AskHousehold";
 import CategoryBars from "@/components/Insights/CategoryBars";
 import SavingsForecast from "@/components/Goals/SavingsForecast";
 import ExportForm from "@/components/Insights/ExportForm";
@@ -221,12 +220,6 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
                 timezone={timezone}
                 dateLocale={dateLocale(locale)}
               />
-            </Panel>
-          ) : null}
-
-          {ai && can(ctx.subject, "insights.ask") ? (
-            <Panel title={t("chat.title")} subtitle={`${t("chat.subtitle")} ${t(`chat.dataNote.${ai.provider}`)}`}>
-              <AskHousehold modelLabel={ai.label} dateLocale={dateLocale(locale)} />
             </Panel>
           ) : null}
 

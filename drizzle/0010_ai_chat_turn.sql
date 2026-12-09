@@ -1,4 +1,4 @@
--- "Ask about your household", the AI chat on Insights (lib/household-chat.ts): one row per question
+-- The AI assistant, the chat open from every page (lib/assistant.ts): one row per question
 -- asked, for the household's daily limit and a record of the tokens used. The conversation isn't kept.
 CREATE TABLE "ai_chat_turn" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

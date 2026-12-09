@@ -6,10 +6,10 @@ Finished items move to DONE.md.
 
 Live at https://nestestia.com on Vercel + Supabase (README, "Hosting on Vercel + Supabase").
 
-- [ ] **AI release (month summary + chat):** add `GEMINI_API_KEY` (free tier) to Vercel's Production
-      environment variables (without a key both AI panels stay hidden), run migration 0010
+- [ ] **AI release (month summary + assistant):** add `GEMINI_API_KEY` (free tier) to Vercel's Production
+      environment variables (without a key the AI features stay hidden), run migration 0010
       (`ai_chat_turn`) against production (README, "Releasing"), then merge the PR to `main`.
-      README, "AI month summary" and "Ask about your household".
+      README, "AI month summary" and "AI assistant".
 
 ## Features
 
@@ -24,8 +24,8 @@ Practise each one on this app, so it ends up in the code, not only in notes.
 ### AI features
 
 - [ ] **Evaluation set** to check the month summary's quality (a few real-looking months with the
-      flags they should and shouldn't get), and the chat's (questions with the lookups and numbers
-      their answers should have).
+      flags they should and shouldn't get), and the assistant's (questions with the lookups, numbers
+      and app guide topics their answers should have).
 
 ## Before moving to a real server
 

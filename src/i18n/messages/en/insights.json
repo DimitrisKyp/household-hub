@@ -92,59 +92,5 @@
       "limit": "Your household has had {limit} summaries written today, the daily limit. Please try again tomorrow.",
       "empty": "No expenses in this month to summarize."
     }
-  },
-  "chat": {
-    "title": "Ask about your household (AI)",
-    "subtitle": "Ask a question about your spending, budget, income or bills. The AI model looks the numbers up in your household's data; it can't change anything.",
-    "dataNote": {
-      "gemini": "Your question and what it looks up are sent to Google to answer it; on the free tier Google may use them to improve its products.",
-      "anthropic": "Your question and what it looks up are sent to Anthropic to answer it."
-    },
-    "conversation": "Conversation",
-    "you": "You:",
-    "assistant": "Answer:",
-    "empty": "Try one of these, or ask your own question:",
-    "suggestions": {
-      "thisMonth": "How much have we spent this month, and on what?",
-      "biggest": "What were our biggest expenses last month?",
-      "limits": "Are we over any category limits this month?"
-    },
-    "question": "Your question",
-    "placeholder": "e.g. How much did we spend on groceries compared with last month?",
-    "send": "Ask",
-    "answering": "Answering…",
-    "sending": "Sending…",
-    "thinking": "Thinking…",
-    "lookingUp": "Looking up: {what}…",
-    "ready": "The answer is ready.",
-    "notSent": "Not sent.",
-    "retry": "Retry",
-    "remove": "Remove",
-    "basedOn": "Based on:",
-    "notChecked": "This answer didn't look anything up in your data, so treat any numbers in it with care.",
-    "cutOff": "The answer stopped before it was finished.",
-    "disclaimer": "Answers are written by an AI model ({model}) from your household's data. It can get things wrong, so check the numbers before acting on them. The conversation isn't saved: it's gone when you leave the page.",
-    "sources": {
-      "spending": "Spending by month, {from} – {to}",
-      "spendingMonth": "Spending in {month}",
-      "spendingAny": "Spending by month",
-      "budget": "Categories, limits, income and bills this month",
-      "expenses": "Expenses {details}",
-      "matching": "matching “{text}”",
-      "inCategory": "in {category}",
-      "between": "from {from} to {to}",
-      "allTime": "of any date",
-      "found_one": "({count} found)",
-      "found_other": "({count} found)",
-      "partial": "(read {read} of {matched}: the answer rests on part of them)",
-      "failed": "couldn't be read"
-    },
-    "errors": {
-      "busy": "The AI service is busy right now. Please try again in a minute.",
-      "failed": "Something went wrong. Please try again.",
-      "refused": "The AI model declined to answer this question.",
-      "limit": "Your household has asked {limit} questions today, the daily limit. Please try again tomorrow.",
-      "invalid": "That question couldn't be sent. Please shorten it and try again."
-    }
   }
 }

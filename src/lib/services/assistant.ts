@@ -1,6 +1,6 @@
-// "Ask about your household": the tools the model calls to look up the household's numbers, and the
-// record of questions asked (the daily limit). The instructions and the tools' inputs are in
-// lib/household-chat.ts; the request in app/api/insights/chat/route.ts.
+// The AI assistant: the tools the model calls to look up the household's numbers and the app's
+// guide, and the record of questions asked (the daily limit). The instructions and the tools' inputs
+// are in lib/assistant.ts; the request in app/api/assistant/route.ts.
 //
 // Every tool reads through the same services as the pages, so the household and the policy checks
 // (authorize "household.read") are the ones the pages use: the model sees only what the asker could
@@ -12,18 +12,22 @@ import { aiChatTurn } from "@/db/schema";
 import { ToolError } from "@/lib/ai/tools";
 import type { AiTool, AiUsage } from "@/lib/ai";
 import { recurringTotals } from "@/lib/calculations";
+import { MESSAGES } from "@/i18n/messages";
+import { APP_GUIDE, guideLabels, labelPath, messageAt } from "@/lib/app-guide";
 import { expenseName } from "@/lib/format";
 import {
   budgetInput,
   cleanName,
   FIND_EXPENSES_LIMIT,
   findExpensesInput,
+  helpInput,
   MAX_SPENDING_MONTHS,
   spendingInput,
   TOOL_DESCRIPTIONS,
   type FindExpensesInput,
+  type HelpInput,
   type SpendingInput,
-} from "@/lib/household-chat";
+} from "@/lib/assistant";
 import { shiftMonth } from "@/lib/month-summary";
 import { authorize } from "@/lib/policy";
 import { listCategories } from "@/lib/services/categories";
@@ -34,8 +38,26 @@ import { listRecurringItems } from "@/lib/services/recurring";
 const round = (value: number) => Math.round(value * 100) / 100;
 const monthIndex = (value: string) => Number(value.slice(0, 4)) * 12 + Number(value.slice(5, 7)) - 1;
 
+type Messages = Parameters<typeof labelPath>[0];
+
+/**
+ * The guide's English labels in `locale` ({ "Add expense": "Προσθήκη εξόδου" }), so the answer can
+ * name the buttons as that person sees them. Nothing for English, or for labels without a match.
+ */
+export function translatedLabels(guide: string, locale: string): Record<string, string> | undefined {
+  if (locale === "en" || !(locale in MESSAGES)) return undefined;
+  const english = MESSAGES.en as unknown as Messages;
+  const other = MESSAGES[locale as keyof typeof MESSAGES] as unknown as Messages;
+  const entries = guideLabels(guide).flatMap(label => {
+    const path = labelPath(english, label);
+    const text = path ? messageAt(other, path) : null;
+    return text ? [[label, text]] : [];
+  });
+  return Object.fromEntries(entries);
+}
+
 /** The tools for one question, bound to the asker's household; `today` is the household's. */
-export function chatTools(ctx: ServiceContext, today: string): AiTool[] {
+export function chatTools(ctx: ServiceContext, { today, locale }: { today: string; locale: string }): AiTool[] {
   const thisMonth = `${today.slice(0, 7)}-01`;
   const categoryNames = async () => new Map((await listCategories(ctx, { includeArchived: true })).map(item => [item.id, item.name]));
 
@@ -140,12 +162,29 @@ export function chatTools(ctx: ServiceContext, today: string): AiTool[] {
     },
   };
 
-  return [spending, findExpenses, budget] as AiTool[];
+  const help: AiTool<HelpInput> = {
+    name: "app_help",
+    description: TOOL_DESCRIPTIONS.app_help,
+    input: helpInput,
+    // The guide is the same for everyone; the asker's role is given so it can say what they may do.
+    run: async ({ topic }) => {
+      const labels = translatedLabels(APP_GUIDE[topic], locale);
+      return {
+        topic,
+        yourRole: ctx.role,
+        guide: APP_GUIDE[topic],
+        // The app is in another language: name the buttons and pages by these, not the English ones.
+        ...(labels ? { labelsAsTheUserSeesThem: labels } : {}),
+      };
+    },
+  };
+
+  return [spending, findExpenses, budget, help] as AiTool[];
 }
 
 /** Questions the household asked in the last 24 hours (the daily limit). */
 export async function chatTurnsInLastDay(ctx: ServiceContext) {
-  authorize(ctx.subject, "insights.ask");
+  authorize(ctx.subject, "assistant.ask");
   const [row] = await db
     .select({ count: count() })
     .from(aiChatTurn)
@@ -155,6 +194,6 @@ export async function chatTurnsInLastDay(ctx: ServiceContext) {
 
 /** Records a question that was answered (or declined): who asked, and what it cost. */
 export async function recordChatTurn(ctx: ServiceContext, turn: { model: string; steps: number; toolCalls: number } & AiUsage) {
-  authorize(ctx.subject, "insights.ask");
+  authorize(ctx.subject, "assistant.ask");
   await db.insert(aiChatTurn).values({ householdId: ctx.householdId, userId: ctx.user.id, ...turn });
 }

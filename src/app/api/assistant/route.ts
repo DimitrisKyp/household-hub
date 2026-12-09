@@ -1,6 +1,7 @@
-// POST /api/insights/chat { messages: [{ role, text }, ...] }: "Ask about your household". The
-// model answers the last question, looking the numbers up with read-only tools
-// (lib/services/household-chat.ts) as many times as it needs, up to CHAT_MAX_STEPS requests.
+// POST /api/assistant { messages: [{ role, text }, ...], page: "/budget" }: the AI assistant, open
+// from every page. The model answers the last question, looking up the numbers and the app's guide
+// with read-only tools (lib/services/assistant.ts) as many times as it needs, up to CHAT_MAX_STEPS
+// requests. `page` is where it was asked, so "this page" means something.
 //
 // The answer is a stream of JSON lines (application/x-ndjson), one ChatEvent each:
 //   { "type": "source", "source": {...} }  a lookup it made (shown under the answer)
@@ -22,9 +23,9 @@ import {
   readChatRequest,
   type ChatError,
   type ChatEvent,
-} from "@/lib/household-chat";
+} from "@/lib/assistant";
 import { can } from "@/lib/policy";
-import { chatTools, chatTurnsInLastDay, recordChatTurn } from "@/lib/services/household-chat";
+import { chatTools, chatTurnsInLastDay, recordChatTurn } from "@/lib/services/assistant";
 import { logEvent } from "@/lib/telemetry";
 
 // An answer with a few rounds of lookups takes several seconds; this leaves room for retries.
@@ -43,10 +44,10 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return new Response("Unauthorized", { status: 401 });
   const ctx = await householdContextFor(session.user);
-  if (!ctx || !can(ctx.subject, "insights.ask")) return new Response("Forbidden", { status: 403 });
+  if (!ctx || !can(ctx.subject, "assistant.ask")) return new Response("Forbidden", { status: 403 });
 
-  const history = readChatRequest(await request.json().catch(() => null));
-  if (!history) return single({ type: "error", error: "invalid" }, 400);
+  const asked = readChatRequest(await request.json().catch(() => null));
+  if (!asked) return single({ type: "error", error: "invalid" }, 400);
   if ((await chatTurnsInLastDay(ctx)) >= CHAT_DAILY_LIMIT) return single({ type: "error", error: "limit" }, 429);
 
   const today = todayIn(ctx.timezone);
@@ -73,9 +74,9 @@ export async function POST(request: Request) {
       let paragraph = false;
       try {
         const answer = await ai.chat({
-          system: chatSystemPrompt({ today, currency: ctx.currency, locale }),
-          history,
-          tools: chatTools(ctx, today),
+          system: chatSystemPrompt({ today, currency: ctx.currency, locale, page: asked.page }),
+          history: asked.history,
+          tools: chatTools(ctx, { today, locale }),
           maxSteps: CHAT_MAX_STEPS,
           signal: request.signal, // stops the request (and its cost) when the reader leaves
           onText: text => {

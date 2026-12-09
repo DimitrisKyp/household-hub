@@ -365,7 +365,7 @@ export const monthSummary = pgTable(
   t => [index("month_summary_lookup_idx").on(t.householdId, t.month, t.locale, t.createdAt)],
 );
 
-// One question asked in "Ask about your household" (the AI chat on Insights, lib/household-chat.ts).
+// One question asked of the AI assistant (the chat open from every page, lib/assistant.ts).
 // Not the conversation (that stays in the browser): only who asked, when, and what it cost, for the
 // household's daily limit and a record of the tokens used.
 export const aiChatTurn = pgTable(

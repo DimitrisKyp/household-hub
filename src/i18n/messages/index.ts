@@ -2,6 +2,7 @@
 // Server-side only: pages send the browser just the namespaces their client components use
 // (see i18n/MessagesProvider.tsx).
 import elAccount from "./el/account.json";
+import elAssistant from "./el/assistant.json";
 import elAuth from "./el/auth.json";
 import elBudget from "./el/budget.json";
 import elCommon from "./el/common.json";
@@ -16,6 +17,7 @@ import elNotifications from "./el/notifications.json";
 import elReminders from "./el/reminders.json";
 import elTransactions from "./el/transactions.json";
 import enAccount from "./en/account.json";
+import enAssistant from "./en/assistant.json";
 import enAuth from "./en/auth.json";
 import enBudget from "./en/budget.json";
 import enCommon from "./en/common.json";
@@ -35,6 +37,7 @@ import type { Locale } from "../config";
 export const MESSAGES = {
   en: {
     account: enAccount,
+    assistant: enAssistant,
     auth: enAuth,
     budget: enBudget,
     common: enCommon,
@@ -51,6 +54,7 @@ export const MESSAGES = {
   },
   el: {
     account: elAccount,
+    assistant: elAssistant,
     auth: elAuth,
     budget: elBudget,
     common: elCommon,

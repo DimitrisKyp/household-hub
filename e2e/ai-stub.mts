@@ -38,12 +38,12 @@ function readBody(request: http.IncomingMessage) {
   });
 }
 
-// ── The chat (requests with tools) ──────────────────────────────────────────
+// ── The assistant (requests with tools) ─────────────────────────────────────
 // The fake model's rules: a question with "hello" in it is answered without looking anything up.
-// Any other question first calls two tools at once (find_expenses, largest first, and
-// budget_overview); once their results are back, it answers from them, so a test can see the
-// numbers went through the tools. A question with "spending" in it calls spending_by_month for
-// CHAT_STUB_MONTH instead.
+// "invite" reads the app guide's members topic, and "this page" the topic of the page the
+// instructions say the user is on. "spending" calls spending_by_month for CHAT_STUB_MONTH. Any other
+// question calls two tools at once (find_expenses, largest first, and budget_overview). Once the
+// results are back, it answers from them, so a test can see they went through the tools.
 
 export const CHAT_STUB_GREETING = "Hello! Ask me anything about your household's money.";
 /** The month the fake model asks about when a question mentions spending. */
@@ -51,8 +51,11 @@ export const CHAT_STUB_MONTH = "2026-11";
 
 type ToolCall = { name: string; input: Record<string, unknown> };
 
-function chatCalls(question: string): ToolCall[] | null {
+function chatCalls(question: string, system: string): ToolCall[] | null {
   if (/hello/i.test(question)) return null;
+  if (/invite/i.test(question)) return [{ name: "app_help", input: { topic: "members" } }];
+  if (/this page/i.test(question))
+    return [{ name: "app_help", input: { topic: /on the "(\w+)" page/.exec(system)?.[1] ?? "getting_started" } }];
   if (/spending/i.test(question)) return [{ name: "spending_by_month", input: { from_month: CHAT_STUB_MONTH, to_month: CHAT_STUB_MONTH } }];
   return [
     { name: "find_expenses", input: { order: "largest" } },
@@ -72,6 +75,10 @@ export function chatAnswerFrom(results: { name: string; result: unknown }[]) {
     }
     if (name === "budget_overview") return `Your planned income is ${data.plannedIncomePerMonth} a month.`;
     if (name === "spending_by_month") return `You spent ${data.months?.[0]?.total} in ${data.months?.[0]?.month}.`;
+    if (name === "app_help") {
+      const labels = Object.keys(data.labelsAsTheUserSeesThem ?? {}).length;
+      return `The ${data.topic} guide (you're ${data.yourRole}) says: ${String(data.guide).split(". ")[0]}.${labels ? ` (${labels} labels translated.)` : ""}`;
+    }
     return `Looked at ${name}.`;
   });
   return sentences.join(" ");
@@ -154,7 +161,8 @@ function geminiChat(request: http.IncomingMessage, response: http.ServerResponse
     if (calls[0]?.thoughtSignature !== "stub-signature") return fail("Function call is missing a thought_signature");
   }
   const question = [...contents].reverse().find(item => item.role === "user" && item.parts.some(part => part.text))?.parts[0].text ?? "";
-  const calls = responses.length || mode === "NONE" ? null : chatCalls(question);
+  const system = (body.systemInstruction as { parts?: { text?: string }[] } | undefined)?.parts?.[0]?.text ?? "";
+  const calls = responses.length || mode === "NONE" ? null : chatCalls(question, system);
 
   const event = (data: object) => `data: ${JSON.stringify(data)}\r\n\r\n`;
   const usageMetadata = { promptTokenCount: 900, candidatesTokenCount: 40, totalTokenCount: 940 };
@@ -247,7 +255,7 @@ function claudeChat(response: http.ServerResponse, body: Record<string, unknown>
   const question = [...messages].reverse().find(item => item.role === "user" && typeof item.content === "string")?.content as
     | string
     | undefined;
-  const calls = results.length || choice === "none" ? null : chatCalls(question ?? "");
+  const calls = results.length || choice === "none" ? null : chatCalls(question ?? "", String(body.system ?? ""));
 
   const event = (type: string, data: object) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
   response.writeHead(200, { "Content-Type": "text/event-stream" });

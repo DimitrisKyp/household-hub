@@ -39,8 +39,8 @@ export type PolicyResources = {
   "household.export": InHousehold;
   /** Having the language model write a month's summary (it costs money per request; reading one doesn't). */
   "insights.summarize": InHousehold;
-  /** Asking the AI chat about the household's money: it only reads what the member can see anyway. */
-  "insights.ask": InHousehold;
+  /** Asking the AI assistant about the household's money and the app: it only reads what the member can see anyway. */
+  "assistant.ask": InHousehold;
   /** Adding expenses at all (the form). Each one's date is checked with "expense.createOn". */
   "expense.create": InHousehold;
   /** Adding an expense dated `spentOn`. */
@@ -113,7 +113,7 @@ const RULES: { [A in Action]: Rule<A> } = {
   // one. Everyone reads the summaries that exist ("household.read").
   "insights.summarize": isEditor,
   // Everyone: it reads only what they can see on the pages. The daily limit keeps the cost down.
-  "insights.ask": () => true,
+  "assistant.ask": () => true,
 
   "expense.create": isEditor,
   // The owner can still correct a closed month; editors only change open ones.

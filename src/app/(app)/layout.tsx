@@ -1,12 +1,17 @@
-// Shell for the logged-in app: side navigation beside the page, and the top bar (what's left this
-// month, the date, notifications, the profile and sign-out) above every page.
+// Shell for the logged-in app: side navigation beside the page, the top bar (what's left this
+// month, the date, notifications, the profile and sign-out) above every page, and the AI assistant's
+// "Ask AI" button (when an AI key is set). The assistant lives here, so its conversation carries on
+// from page to page.
+import AssistantLauncher from "@/components/Assistant/AssistantLauncher";
 import LiveUpdates from "@/components/LiveUpdates";
 import SideNav, { MobileNav } from "@/components/SideNav";
 import TopBar from "@/components/TopBar";
 import { dateLocale } from "@/i18n/config";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
+import { aiModel } from "@/lib/ai";
 import { requireHousehold } from "@/lib/dal";
+import { can } from "@/lib/policy";
 import { monthSummary } from "@/lib/services/recurring";
 import { formatMoney } from "@/lib/format";
 import { unreadNotificationCount } from "@/lib/services/notifications";
@@ -25,6 +30,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     monthSummary(ctx),
     unreadNotificationCount(ctx),
   ]);
+  const ai = aiModel();
   const dateLabel = new Intl.DateTimeFormat(dateLocale(locale), {
     weekday: "long",
     day: "numeric",
@@ -70,6 +76,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </section>
       </div>
       <LiveUpdates />
+      {ai && can(ctx.subject, "assistant.ask") ? (
+        <Messages namespaces={["assistant"]}>
+          <AssistantLauncher modelLabel={ai.label} provider={ai.provider} dateLocale={dateLocale(locale)} />
+        </Messages>
+      ) : null}
     </div>
   );
 }

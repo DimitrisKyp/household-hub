@@ -1,0 +1,73 @@
+{
+  "launcher": "Ask AI",
+  "launcherLabel": "Open the AI assistant",
+  "title": "AI assistant",
+  "subtitle": "Ask about your household's money, or how to do something in the app. It looks things up in your data and the app's guide; it can't change anything.",
+  "close": "Close the assistant",
+  "clear": "New conversation",
+  "suggestions": {
+    "thisMonth": "How much have we spent this month, and on what?",
+    "limits": "Are we over any category limits this month?",
+    "invite": "How do I invite someone to our household?",
+    "thisPage": "What can I do on this page?"
+  },
+  "placeholder": "e.g. How much did we spend on groceries? How do I set a limit?",
+  "disclaimer": "Answers are written by an AI model ({model}). It can get things wrong, so check the numbers before acting on them. The conversation isn't saved: it's gone when you reload or sign out.",
+  "dataNote": {
+    "gemini": "Your question and what it looks up are sent to Google to answer it; on the free tier Google may use them to improve its products.",
+    "anthropic": "Your question and what it looks up are sent to Anthropic to answer it."
+  },
+  "conversation": "Conversation",
+  "you": "You:",
+  "assistant": "Answer:",
+  "question": "Your question",
+  "send": "Ask",
+  "answering": "Answering…",
+  "sending": "Sending…",
+  "thinking": "Thinking…",
+  "lookingUp": "Looking up: {what}…",
+  "ready": "The answer is ready.",
+  "notSent": "Not sent.",
+  "retry": "Retry",
+  "remove": "Remove",
+  "basedOn": "Based on:",
+  "notChecked": "This answer didn't look anything up in your data or in the app's guide, so treat it with care.",
+  "cutOff": "The answer stopped before it was finished.",
+  "sources": {
+    "spending": "Spending by month, {from} – {to}",
+    "spendingMonth": "Spending in {month}",
+    "spendingAny": "Spending by month",
+    "budget": "Categories, limits, income and bills this month",
+    "expenses": "Expenses {details}",
+    "matching": "matching “{text}”",
+    "inCategory": "in {category}",
+    "between": "from {from} to {to}",
+    "allTime": "of any date",
+    "found_one": "({count} found)",
+    "found_other": "({count} found)",
+    "partial": "(read {read} of {matched}: the answer rests on part of them)",
+    "failed": "couldn't be read",
+    "help": "App guide: {topic}"
+  },
+  "errors": {
+    "busy": "The AI service is busy right now. Please try again in a minute.",
+    "failed": "Something went wrong. Please try again.",
+    "refused": "The AI model declined to answer this question.",
+    "limit": "Your household has asked {limit} questions today, the daily limit. Please try again tomorrow.",
+    "invalid": "That question couldn't be sent. Please shorten it and try again."
+  },
+  "empty": "Try one of these, or ask your own question:",
+  "topics": {
+    "getting_started": "getting started",
+    "dashboard": "Dashboard",
+    "budget": "Finances",
+    "categories": "Spending",
+    "transactions": "Transactions",
+    "insights": "Insights",
+    "goals": "Goals",
+    "reminders": "Reminders",
+    "members": "Members",
+    "account": "your account",
+    "notifications": "notifications"
+  }
+}

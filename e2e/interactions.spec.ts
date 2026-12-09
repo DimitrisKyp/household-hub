@@ -1,5 +1,5 @@
 // Interaction to Next Paint (INP) for the main actions, on the production build with a slow phone's
-// CPU (4x slower) and a busy month of data. Each interaction's latency comes from the Event Timing
+// CPU and a busy month of data. Each interaction's latency comes from the Event Timing
 // API (input delay + processing + until the next paint). Printed as a table and attached to the
 // report; fails if one goes over Google's "good" limit.
 import type { Page } from "@playwright/test";
@@ -9,6 +9,29 @@ import { resetHousehold, sql } from "./helpers/db.ts";
 
 const GOOD_INP_MS = 200;
 const EXPENSES = 300;
+// The "slow phone": 4x slower than a machine that runs cpuBenchmark() in this many ms (a typical
+// GitHub runner). CI runners differ by up to 2x in speed, so a fixed 4x slowdown passed on one and
+// failed on the next with the same code; the slowdown is scaled to the machine instead, as
+// Lighthouse does.
+const REFERENCE_BENCHMARK_MS = 70;
+const PHONE_SLOWDOWN = 4;
+
+/** Median time (ms) of a fixed piece of JavaScript work, unthrottled: how fast this machine is. */
+async function cpuBenchmark(page: Page) {
+  return page.evaluate(() => {
+    const runs: number[] = [];
+    for (let r = 0; r < 5; r++) {
+      const start = performance.now();
+      for (let j = 0; j < 10; j++) {
+        const items: { n: number; s: string }[] = [];
+        for (let i = 0; i < 20000; i++) items.push({ n: (i * 7919) % 1000, s: "item " + i });
+        items.sort((a, b) => a.n - b.n || a.s.localeCompare(b.s));
+      }
+      runs.push(performance.now() - start);
+    }
+    return runs.sort((a, b) => a - b)[2];
+  });
+}
 
 test.beforeAll(async () => {
   const { householdId, categoryIds } = await resetHousehold();
@@ -47,8 +70,10 @@ async function recordInteractions(page: Page) {
 
 test("main interactions respond quickly", async ({ page, context }, testInfo) => {
   test.setTimeout(180_000);
+  const benchmarkMs = await cpuBenchmark(page);
+  const rate = Math.min(12, Math.max(1, (PHONE_SLOWDOWN * REFERENCE_BENCHMARK_MS) / benchmarkMs));
   const cdp = await context.newCDPSession(page);
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate });
   const rows: { name: string; ms: number }[] = [];
   let take: () => Promise<number>;
   const measure = async (name: string, action: () => Promise<void>) => {
@@ -109,7 +134,8 @@ test("main interactions respond quickly", async ({ page, context }, testInfo) =>
   });
 
   const table = rows.map(row => `${row.name.padEnd(38)} ${String(Math.round(row.ms)).padStart(5)} ms`).join("\n");
-  console.log(`Interaction latency (4x CPU; worst event per step):\n${table}`);
-  await testInfo.attach("interactions.txt", { body: table, contentType: "text/plain" });
+  const cpu = `CPU benchmark ${benchmarkMs.toFixed(1)} ms, slowed ${rate.toFixed(1)}x`;
+  console.log(`Interaction latency (${cpu}; worst event per step):\n${table}`);
+  await testInfo.attach("interactions.txt", { body: `${cpu}\n${table}`, contentType: "text/plain" });
   for (const row of rows) expect.soft(row.ms, row.name).toBeLessThanOrEqual(GOOD_INP_MS);
 });

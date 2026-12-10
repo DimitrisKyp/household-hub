@@ -50,8 +50,9 @@ test("connects a bank, shows its balance and turns its payments into expenses", 
 
   // The "bank login" sends the browser straight back with a code.
   await page.getByRole("link", { name: "Alpha Bank" }).click();
-  await expect(page).toHaveURL(/\/budget\?connected=1$/);
   await expect(page.getByRole("status").filter({ hasText: "Connected: 1 account." })).toBeVisible();
+  // The notice comes from ?connected=1, which then leaves the address: a refresh won't repeat it.
+  await expect(page).toHaveURL(/\/budget$/);
   // The available balance, not the booked one; only the end of the IBAN.
   await expect(page.getByRole("main")).toContainText("Bank balance€1,234.56");
   await expect(page.getByText("Alpha Current")).toBeVisible();
@@ -128,14 +129,15 @@ test.describe("as an editor", () => {
 
   test("can't start a bank connection, even with the address", async ({ page }) => {
     await page.goto("/api/bank/connect?bank=Piraeus%20Bank");
-    await expect(page).toHaveURL(/\/budget\?problem=startFailed$/);
+    await expect(page.getByRole("alert").filter({ hasText: "Couldn't start the connection to the bank" })).toBeVisible();
+    await expect(page).toHaveURL(/\/budget$/);
   });
 });
 
 test("ignores a bank answer this browser didn't ask for", async ({ page }) => {
   await page.goto("/api/bank/callback?code=someone-elses&state=forged");
-  await expect(page).toHaveURL(/\/budget\?problem=stateMismatch$/);
   await expect(page.getByRole("alert").filter({ hasText: "didn't come from this browser" })).toBeVisible();
+  await expect(page).toHaveURL(/\/budget$/);
 });
 
 test("removing the bank keeps the imported expenses", async ({ page }) => {

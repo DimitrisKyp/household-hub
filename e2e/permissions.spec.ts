@@ -1,6 +1,6 @@
 // The attribute-based rules (lib/policy.ts) seen by an editor: closed months, deleting only their
 // own expenses (or anyone's in its first 24 hours), and withdrawals only from their own goals.
-import { authFile, expect, test } from "./fixtures.ts";
+import { authFile, confirmDialog, expect, test } from "./fixtures.ts";
 import { monthStart, today } from "./helpers/dates.ts";
 import { resetHousehold, sql, type TestHousehold } from "./helpers/db.ts";
 
@@ -42,10 +42,10 @@ test("an editor deletes their own expenses and recent ones, not someone else's o
 
   // The window can close while the page is open: the server checks again and says why.
   await sql(`UPDATE expense SET created_at = now() - interval '25 hours' WHERE title = 'Owner''s, just now'`);
-  page.once("dialog", dialog => dialog.accept());
   await row("Owner's, just now")
     .getByRole("button", { name: /^Delete/ })
     .click();
+  await confirmDialog(page);
   await expect(row("Owner's, just now").getByRole("alert")).toContainText("You can't delete this expense any more");
   const { rows } = await sql(`SELECT count(*)::int AS n FROM expense WHERE title = 'Owner''s, just now'`);
   expect(rows).toEqual([{ n: 1 }]);

@@ -22,7 +22,7 @@ const APP_PAGES = [
 const PUBLIC_PAGES = ["/sign-in", "/sign-up", "/forgot-password"];
 // A message that's missing shows as "namespace.key" (see i18n/translate.ts).
 const MISSING_MESSAGE =
-  /\b(common|account|auth|email|dashboard|errors|budget|transactions|insights|goals|members|notifications)\.[a-z][\w.]*/;
+  /\b(common|account|auth|bank|email|dashboard|errors|budget|transactions|insights|goals|members|notifications)\.[a-z][\w.]*/;
 
 const signedOut = { cookies: [], origins: [] };
 const chooseGreek = (context: BrowserContext) => context.addCookies([{ name: "locale", value: "el", url: BASE_URL }]);

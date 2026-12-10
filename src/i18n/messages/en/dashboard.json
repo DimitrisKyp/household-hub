@@ -91,5 +91,14 @@
     "deleted": "Expense deleted.",
     "monthClosed": "That month is closed for changes. Pick a date from last month or this month, or ask the owner.",
     "deleteNotAllowed": "You can't delete this expense any more: it's someone else's and over 24 hours old, or its month is closed. Ask the owner."
+  },
+  "bank": {
+    "title": "Bank accounts",
+    "total": "Total: {total}",
+    "reconnectBadge": "Reconnect",
+    "reconnect": "The consent for {banks} is ending: reconnect on the Finances page to keep the balances up to date.",
+    "open": "Open Finances",
+    "toReview_one": "{count} bank transaction to review",
+    "toReview_other": "{count} bank transactions to review"
   }
 }

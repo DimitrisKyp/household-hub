@@ -62,7 +62,6 @@ export const taskKind = pgEnum("task_kind", [
 ]);
 // How often a task comes back once it's done (null = just once).
 export const taskRepeat = pgEnum("task_repeat", ["daily", "weekly", "monthly", "yearly"]);
-export const assetKind = pgEnum("asset_kind", ["bank", "crypto", "stocks", "real_estate", "other"]);
 
 // ── Households and membership ────────────────────────────────────────────────
 
@@ -249,21 +248,90 @@ export const task = pgTable(
   ],
 );
 
-// ── Assets ───────────────────────────────────────────────────────────────────
+// ── Bank connections ─────────────────────────────────────────────────────────
 
-// What the household owns (bank accounts, crypto, stocks, property), at its current value as
-// typed in by a member. Net worth = their sum. Values are updated by hand, not tracked over time.
-export const asset = pgTable(
-  "asset",
+// A consent at one bank (through Enable Banking, lib/enable-banking.ts) to read its accounts. It
+// runs out after some months (valid_until); then it's reconnected, which makes a new one. A consent
+// the bank ended early (withdrawn in e-banking) has ended_at set.
+export const bankConnection = pgTable(
+  "bank_connection",
   {
     id: id(),
     householdId: householdId(),
-    name: varchar("name", { length: 120 }).notNull(),
-    kind: assetKind("kind").notNull().default("other"),
-    value: money("value").notNull(),
+    /** Enable Banking's session id: what every later request for these accounts goes through. */
+    sessionId: text("session_id").notNull().unique(),
+    bankName: varchar("bank_name", { length: 120 }).notNull(),
+    bankCountry: varchar("bank_country", { length: 2 }).notNull(),
+    validUntil: timestamp("valid_until", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    createdByUserId: text("created_by_user_id").references(() => user.id, { onDelete: "set null" }),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    /** The last sync's problem (a short code, e.g. "ASPSP_RATE_LIMIT_EXCEEDED"); null when it went fine. */
+    lastError: varchar("last_error", { length: 120 }),
     ...timestamps,
   },
-  t => [check("asset_value_chk", sql`${t.value} >= 0`), index("asset_household_idx").on(t.householdId)],
+  t => [index("bank_connection_household_idx").on(t.householdId), index("bank_connection_created_by_user_idx").on(t.createdByUserId)],
+);
+
+// One account at a connected bank, with its balance at the last sync. Reconnecting the bank moves
+// the account to the new connection (found by account_key), so its history stays.
+export const bankAccount = pgTable(
+  "bank_account",
+  {
+    id: id(),
+    householdId: householdId(),
+    connectionId: uuid("connection_id")
+      .notNull()
+      .references(() => bankConnection.id, { onDelete: "cascade" }),
+    /** Enable Banking's id for the account in this connection (changes on reconnect). */
+    uid: text("uid").notNull(),
+    /** Stays the same across connections: the bank's identification hash, or the IBAN. */
+    accountKey: varchar("account_key", { length: 128 }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    /** Like "GR16 •••• 7890": the full number isn't kept. */
+    maskedIban: varchar("masked_iban", { length: 40 }),
+    currency: varchar("currency", { length: 3 }).notNull().default("EUR"),
+    /** Can be negative (an overdraft). null until the bank sends one. */
+    balance: money("balance"),
+    balanceAt: timestamp("balance_at", { withTimezone: true }),
+    /** The last day read in full: the next sync starts a week before it (lib/bank-sync.ts). */
+    syncedThrough: date("synced_through"),
+    ...timestamps,
+  },
+  t => [
+    uniqueIndex("bank_account_household_key_uq").on(t.householdId, t.accountKey),
+    index("bank_account_connection_idx").on(t.connectionId),
+  ],
+);
+
+// Money going out of a connected account, waiting to be reviewed on the Bank page. Importing it
+// makes an expense with the same import_key (so a statement import of the same days doesn't add it
+// twice); dismissing it keeps it out of the list. Either way handled_at is set.
+export const bankTransaction = pgTable(
+  "bank_transaction",
+  {
+    id: id(),
+    householdId: householdId(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => bankAccount.id, { onDelete: "cascade" }),
+    /** lib/bank-sync.ts readBankTransactions: the same at every sync. */
+    key: varchar("key", { length: 64 }).notNull(),
+    bookedOn: date("booked_on").notNull(),
+    description: varchar("description", { length: 500 }).notNull(),
+    amount: money("amount").notNull(),
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  t => [
+    check("bank_transaction_amount_chk", sql`${t.amount} > 0`),
+    uniqueIndex("bank_transaction_household_key_uq").on(t.householdId, t.key),
+    // The review list: a household's transactions still waiting.
+    index("bank_transaction_pending_idx")
+      .on(t.householdId, t.bookedOn)
+      .where(sql`${t.handledAt} is null`),
+    index("bank_transaction_account_idx").on(t.accountId),
+  ],
 );
 
 // ── Goals ────────────────────────────────────────────────────────────────────
@@ -401,7 +469,6 @@ export type Frequency = (typeof frequency.enumValues)[number];
 export type GoalStatus = (typeof goalStatus.enumValues)[number];
 export type TaskKind = (typeof taskKind.enumValues)[number];
 export type TaskRepeat = (typeof taskRepeat.enumValues)[number];
-export type AssetKind = (typeof assetKind.enumValues)[number];
 
 export type Household = typeof household.$inferSelect;
 export type HouseholdMember = typeof householdMember.$inferSelect;
@@ -414,7 +481,8 @@ export type RecurringItem = typeof recurringItem.$inferSelect;
 export type NewRecurringItem = typeof recurringItem.$inferInsert;
 export type Task = typeof task.$inferSelect;
 export type NewTask = typeof task.$inferInsert;
-export type Asset = typeof asset.$inferSelect;
+export type BankConnection = typeof bankConnection.$inferSelect;
+export type BankAccount = typeof bankAccount.$inferSelect;
 export type Goal = typeof goal.$inferSelect;
 export type GoalContribution = typeof goalContribution.$inferSelect;
 export type Notification = typeof notification.$inferSelect;

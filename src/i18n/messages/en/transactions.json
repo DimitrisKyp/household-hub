@@ -113,7 +113,7 @@
     },
     "paidBy": "Paid by",
     "notSet": "Not set",
-    "bulkCategory": "Category for selected rows without one",
+    "bulkCategory": "Category for the selected rows",
     "otherNew": "Other",
     "choose": "Choose…",
     "applyBulk": "Apply",
@@ -153,6 +153,15 @@
     "dates": {
       "legend": "Dates to import",
       "showing": "Showing {shown} of {count}."
+    },
+    "dismiss_one": "Dismiss {count}",
+    "dismiss_other": "Dismiss {count}",
+    "statusHelp": {
+      "legend": "What the status means",
+      "new": "not in the app yet: selected.",
+      "imported": "added before: it won't be added twice.",
+      "possibleDuplicate": "an expense with the same day and amount is already in the app (typed in by hand or from a statement): not selected, check it isn't the same one.",
+      "closed": "in a month closed for changes: it can't be added."
     }
   }
 }

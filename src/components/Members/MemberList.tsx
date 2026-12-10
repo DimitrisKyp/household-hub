@@ -6,6 +6,7 @@ import { changeMemberRoleAction, removeMemberAction } from "@/lib/actions/member
 import type { FormState } from "@/lib/forms";
 import type { listMembers } from "@/lib/services/members";
 import { useTranslations } from "@/i18n/client";
+import { useConfirmSubmit } from "@/components/ui/ConfirmProvider";
 
 /** A member as the members page passes it: a row from listMembers, with the join date as a label. */
 export type MemberListItem = Omit<Awaited<ReturnType<typeof listMembers>>[number], "joinedAt"> & { joinedLabel: string };
@@ -40,6 +41,7 @@ type MemberRowProps = {
 };
 
 function MemberRow({ member, canManage, isYou, removeAction, removePending }: MemberRowProps) {
+  const confirmSubmit = useConfirmSubmit();
   const [roleState, roleAction, rolePending] = useActionState(changeMemberRoleAction, {});
   const editable = canManage && member.role !== "owner";
   const t = useTranslations("members");
@@ -82,11 +84,7 @@ function MemberRow({ member, canManage, isYou, removeAction, removePending }: Me
             </form>
             <form
               action={removeAction}
-              onSubmit={event => {
-                if (!window.confirm(t("list.confirmRemove", { name: member.name }))) {
-                  event.preventDefault();
-                }
-              }}
+              onSubmit={confirmSubmit({ title: t("list.confirmRemove", { name: member.name }), confirmLabel: t("list.remove") })}
             >
               <input type="hidden" name="memberId" value={member.memberId} />
               <Button

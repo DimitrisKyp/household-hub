@@ -131,7 +131,18 @@ const DATA: ExportData = {
   ],
   goals: [{ id: "g1", name: "Holiday", status: "active", targetAmount: 1000, targetDate: null, saved: 250, ownerName: "Alex", note: null }],
   contributions: [{ id: "k1", goalId: "g1", goalName: "Holiday", contributedOn: "2026-03-03", amount: 100, userName: "Alex", note: null }],
-  assets: [{ id: "a1", name: "Savings account", kind: "bank", value: 5000 }],
+  bankAccounts: [
+    {
+      id: "b1",
+      bankName: "Alpha Bank",
+      name: "Current",
+      maskedIban: "GR16 •••• 0695",
+      currency: "EUR",
+      balance: 5000,
+      balanceAt: new Date("2026-03-15T04:00:00Z"),
+    },
+    { id: "b2", bankName: "Revolut", name: "USD", maskedIban: null, currency: "USD", balance: 100, balanceAt: null },
+  ],
 };
 
 const PERIOD: ResolvedExportPeriod = {
@@ -167,7 +178,7 @@ describe("buildExportWorkbook", () => {
       "Reminders",
       "Goals",
       "Goal contributions",
-      "Assets",
+      "Bank accounts",
       "meta",
     ]);
     const el = await roundTrip("el");
@@ -208,7 +219,8 @@ describe("buildExportWorkbook", () => {
     expect(value("Number of expenses")).toBe(2);
     expect(value("Recurring income per month")).toBe(2000);
     expect(value("Put towards goals")).toBe(100);
-    expect(value("Net worth (assets)")).toBe(5000);
+    // Only the accounts in the household's currency add up.
+    expect(value("Bank balance")).toBe(5000);
     // Food (spent, with a budget), Fun (spent); the archived one without spending is left out.
     expect(value("Food")).toBe(400);
     expect(value("Old")).toBeUndefined();

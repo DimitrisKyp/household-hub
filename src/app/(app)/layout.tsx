@@ -6,6 +6,7 @@ import AssistantLauncher from "@/components/Assistant/AssistantLauncher";
 import LiveUpdates from "@/components/LiveUpdates";
 import SideNav, { MobileNav } from "@/components/SideNav";
 import TopBar from "@/components/TopBar";
+import { ConfirmProvider } from "@/components/ui/ConfirmProvider";
 import { dateLocale } from "@/i18n/config";
 import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
@@ -74,7 +75,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </Messages>
         </header>
         <section id="content" tabIndex={-1} className="min-h-0 flex-1 overflow-hidden outline-none">
-          {children}
+          {/* "Are you sure?" questions (delete, remove) open in the app's own dialog. */}
+          <ConfirmProvider>{children}</ConfirmProvider>
         </section>
       </div>
       <LiveUpdates />

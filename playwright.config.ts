@@ -1,9 +1,12 @@
 // Browser (end-to-end) tests: `npm run test:e2e`. Builds the app, starts it on port 3100 against
 // the test database, and drives it like a user. See "Tests" in README.md.
+import { generateKeyPairSync } from "node:crypto";
 import { defineConfig, devices, type ReporterDescription } from "@playwright/test";
 import { BASE_URL, E2E_CRON_SECRET, E2E_PORT, MARKET_STUB_URL, testDatabaseUrl } from "./e2e/env.mts";
 
 const CI = Boolean(process.env.CI);
+// A throwaway key for the Enable Banking stand-in (it only checks that calls are signed).
+const bankKey = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 
 export default defineConfig({
   testDir: "e2e",
@@ -84,6 +87,10 @@ export default defineConfig({
         // Made-up keys, so "Continue with Google" shows (e2e/google-sign-in.spec.ts).
         GOOGLE_CLIENT_ID: "e2e-google-client-id",
         GOOGLE_CLIENT_SECRET: "e2e-google-client-secret",
+        // Bank connections talk to the stand-in for Enable Banking (e2e/bank-stub.mts).
+        ENABLE_BANKING_APP_ID: "e2e-bank-app",
+        ENABLE_BANKING_PRIVATE_KEY: bankKey,
+        ENABLE_BANKING_API_URL: `${MARKET_STUB_URL}/enablebanking`,
         // Short, so the tests can see a refresh fail and stale data being shown.
         MARKET_CACHE_SECONDS: "2",
         // Every test request comes from one address; don't let the telemetry rate limit get in the way.

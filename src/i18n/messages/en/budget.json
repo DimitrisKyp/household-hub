@@ -1,9 +1,9 @@
 {
   "metaTitle": "Finances",
-  "eyebrow": "Income & net worth",
-  "heading": "What comes in, and what you own.",
-  "introEdit": "Your regular income, and the money and things of value you own: bank accounts, crypto, stocks, property. Fixed bills and category limits are on the Spending page.",
-  "introView": "Regular income and what the household owns. Only owners and editors can change them.",
+  "eyebrow": "Income & bank",
+  "heading": "What comes in, and what's in the bank.",
+  "introEdit": "Your regular income, and the balances of your connected bank accounts. Fixed bills and category limits are on the Spending page.",
+  "introView": "Regular income and the household's bank balances. Only owners and editors can change the income.",
   "leftAfterBills": "Left after fixed bills",
   "perMonthAmount": "{amount} / month",
   "backToDashboard": "Back to dashboard",
@@ -93,11 +93,7 @@
     "categoryNameLength": "Use at most {max} characters.",
     "categoryExists": "A category with this name already exists (it may be archived).",
     "categoryGone": "This category no longer exists.",
-    "categoryInUse": "{name} has expenses logged under it, so it can't be deleted. Archive it instead: past expenses keep it.",
-    "assetName": "Name it, e.g. Savings account.",
-    "assetKind": "Choose a type.",
-    "assetValue": "Enter its value, e.g. 12500 or 0.",
-    "assetGone": "This no longer exists. Refresh the page."
+    "categoryInUse": "{name} has expenses logged under it, so it can't be deleted. Archive it instead: past expenses keep it."
   },
   "defaultCategories": {
     "groceries": "Groceries",
@@ -118,33 +114,6 @@
     "saved": "Saved.",
     "archived": "{name} archived.",
     "restored": "{name} restored.",
-    "deleted": "{name} deleted.",
-    "assetAdded": "{name} added.",
-    "assetDeleted": "{name} deleted."
-  },
-  "netWorth": "Net worth",
-  "assets": {
-    "title": "What you own",
-    "subtitle": "Bank accounts, crypto, stocks, property. Update the values now and then; together they make your net worth.",
-    "name": "Name",
-    "namePlaceholder": "Savings account",
-    "kind": "Type",
-    "value": "Value",
-    "valuePlaceholder": "12500",
-    "add": "Add",
-    "adding": "Adding…",
-    "empty": "Nothing added yet.",
-    "valueFor": "Value of {name}",
-    "save": "Save",
-    "delete": "Delete",
-    "deleteFor": "Delete {name}",
-    "confirmDelete": "Delete \"{name}\"?",
-    "kinds": {
-      "bank": "Bank",
-      "crypto": "Crypto",
-      "stocks": "Stocks",
-      "real_estate": "Real estate",
-      "other": "Other"
-    }
+    "deleted": "{name} deleted."
   }
 }

@@ -1,0 +1,67 @@
+{
+  "connected_one": "Connected: {count} account.",
+  "connected_other": "Connected: {count} accounts.",
+  "reconnect": "Reconnect",
+  "state": {
+    "ended": "Consent ended",
+    "endingSoon": "Reconnect by {date}"
+  },
+  "accounts": {
+    "title": "Balances",
+    "subtitle": "Updated every morning, or with Sync now.",
+    "synced": "Updated {time}",
+    "neverSynced": "Not updated yet",
+    "lastSyncFailed": "the last update failed",
+    "noBalance": "No balance yet",
+    "none": "No bank connected yet: connect one below.",
+    "toReview_one": "{count} bank transaction to review →",
+    "toReview_other": "{count} bank transactions to review →"
+  },
+  "sync": {
+    "button": "Sync now",
+    "done": "Up to date.",
+    "failed_one": "{count} bank couldn't be read. Try again later.",
+    "failed_other": "{count} banks couldn't be read. Try again later."
+  },
+  "remove": {
+    "button": "Remove",
+    "label": "Remove {bank}",
+    "confirm": "Remove {bank}? The app stops reading its accounts. Expenses already added stay."
+  },
+  "review": {
+    "title": "From your bank",
+    "subtitle": "Money gone out of the connected accounts. Choose what becomes an expense; dismiss transfers between your own accounts and anything else that isn't spending.",
+    "empty": "Nothing new to review.",
+    "backToList": "Back to the list",
+    "emptyThisMonth": "Nothing new this month.",
+    "showEarlier_one": "Show {count} from earlier months",
+    "showEarlier_other": "Show {count} from earlier months"
+  },
+  "connect": {
+    "title": "Connect a bank",
+    "subtitle": "You log in at your bank and choose which accounts to share. The app only reads them: it can't move money.",
+    "note": "Access lasts up to 180 days (the bank decides); then reconnect here. Only the accounts linked in the Enable Banking Control Panel can be read.",
+    "listFailed": "The list of banks couldn't be loaded. Try again later.",
+    "ownerOnly": "The household's owner can connect a bank."
+  },
+  "notConfigured": {
+    "body": "This site has no Enable Banking application yet. You can still import a statement file from your e-banking.",
+    "import": "Import a bank statement"
+  },
+  "problems": {
+    "startFailed": "Couldn't start the connection to the bank. Try again later.",
+    "stateMismatch": "That bank answer didn't come from this browser, so it was ignored. Start again from this page.",
+    "cancelled": "The connection was cancelled at the bank.",
+    "noAccounts": "The bank didn't share any accounts.",
+    "finishFailed": "The bank connection couldn't be completed. Try again later."
+  },
+  "errors": {
+    "invalid": "Something went wrong. Reload the page and try again.",
+    "notConfigured": "Bank connections aren't set up on this site.",
+    "unknownBank": "That bank isn't on the list.",
+    "noAccounts": "The bank didn't share any accounts.",
+    "connectionGone": "That bank was already removed.",
+    "tooSoon": "Just synced: try again in a minute."
+  },
+  "totalLabel": "Bank balance"
+}

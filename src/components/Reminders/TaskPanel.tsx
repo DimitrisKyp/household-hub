@@ -13,6 +13,7 @@ import { useTranslations } from "@/i18n/client";
 import { addTaskAction, deleteTaskAction, setTaskDoneAction } from "@/lib/actions/reminders";
 import type { TaskKind } from "@/db/schema";
 import { REMIND_DAY_CHOICES, TASK_KINDS, TASK_REPEATS } from "@/lib/reminders";
+import { useConfirmSubmit } from "@/components/ui/ConfirmProvider";
 
 /** An open task in the Reminders list. With an amountLabel it's a bill to pay. */
 export type TaskReminderItem = {
@@ -163,6 +164,7 @@ export function AddTaskForm({ members, today, defaultKind = "other" }: AddTaskFo
 }
 
 function OpenTask({ item, canEdit }: { item: TaskReminderItem; canEdit: boolean }) {
+  const confirmSubmit = useConfirmSubmit();
   const [doneState, doneAction, donePending] = useActionState(setTaskDoneAction, {});
   const [deleteState, deleteAction, deletePending] = useActionState(deleteTaskAction, {});
   const t = useTranslations("reminders");
@@ -200,9 +202,7 @@ function OpenTask({ item, canEdit }: { item: TaskReminderItem; canEdit: boolean 
               </form>
               <form
                 action={deleteAction}
-                onSubmit={event => {
-                  if (!window.confirm(t("tasks.confirmDelete", { title: item.title }))) event.preventDefault();
-                }}
+                onSubmit={confirmSubmit({ title: t("tasks.confirmDelete", { title: item.title }), confirmLabel: t("tasks.delete") })}
               >
                 <input type="hidden" name="taskId" value={item.id} />
                 <Button

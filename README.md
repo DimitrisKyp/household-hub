@@ -274,6 +274,43 @@ up to 900 KB and 2,000 rows. Nothing is saved until you click Import. Owner and 
   import), `src/components/Transactions/StatementImport.tsx`. Tests: `tests/unit/statement-import.test.ts`
   and `e2e/statement-import.spec.ts`.
 
+## Connected banks
+
+**Finances** reads bank accounts directly, read-only, through [Enable Banking](https://enablebanking.com)
+(PSD2 account information): each account's balance, and the money going out of it, which waits in
+"From your bank" (Transactions → Import a bank statement, above the file import) to become expenses,
+with the same review as the statement import. It lists this month's first; "Show … from earlier
+months" adds the rest. Balances are on the dashboard too.
+
+- **Setting it up:** sign up at enablebanking.com, then Control Panel → Applications → register a
+  **production** application (the key can be generated in the browser; keep the `.pem` it downloads).
+  Add the redirect URL `<BETTER_AUTH_URL>/api/bank/callback` (`https://nestestia.com/api/bank/callback`
+  on the live site). The application starts "Inactive": "Activate by linking accounts" links your own
+  accounts (log in at Piraeus / Alpha Bank there), and it becomes active in **restricted** mode, which
+  is free and reads only those linked accounts. Then set `ENABLE_BANKING_APP_ID` (the application id)
+  and `ENABLE_BANKING_PRIVATE_KEY` (the `.pem`'s contents) and restart. Without them Finances only
+  points to the statement import.
+- **Connecting:** the owner picks the bank on Finances, logs in at the bank and chooses the
+  accounts; the bank sends them back to `/api/bank/callback`. A random `state`, kept in a short-lived
+  cookie, makes sure the answer is for this browser. The consent lasts up to 180 days (the bank may
+  allow less); from two weeks before it ends Finances and the dashboard ask to **Reconnect**, which
+  moves the accounts to the new consent and keeps their history. **Remove** ends the consent at the bank;
+  imported expenses stay.
+- **Syncing:** every morning (`/api/cron/bank-sync`, 04:00 UTC, with `CRON_SECRET`) and with **Sync now**
+  (owner and editors, at most once a minute). Each sync reads the balances and the booked transactions
+  from a week before the last sync (the 1st of last month the first time). Banks allow about 4 reads a
+  day without the person present; Sync now counts as the person present.
+- **Who:** the owner connects, reconnects and removes banks; owner and editors sync and import; viewers
+  see the balances.
+- **No duplicates:** each bank transaction has a fingerprint (the bank's entry reference with the account,
+  or else its date, amount and description), kept in `bank_transaction` and, once imported, in
+  `expense.import_key`. A payment typed in by hand or imported from a statement with the same day and
+  amount is shown as "Check".
+- **How it works:** `src/lib/enable-banking.ts` (the API, signed with an RS256 JWT), `src/lib/bank-sync.ts`
+  (reading transactions and balances, consent dates), `src/lib/services/bank.ts`, `src/app/api/bank/`,
+  `src/components/Bank/`, `src/app/(app)/budget/page.tsx`. Tests: `tests/unit/bank-sync.test.ts` and `e2e/bank.spec.ts`, against a
+  stand-in for the API (`e2e/bank-stub.mts`).
+
 ## Profile photos
 
 **Account → Profile → Choose a photo** takes any picture the browser can open. The browser crops it to

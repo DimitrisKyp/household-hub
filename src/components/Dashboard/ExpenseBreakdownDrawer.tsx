@@ -9,6 +9,7 @@ import type { ExpenseListItem } from "@/hooks/usePendingExpenses";
 import { deleteExpenseAction } from "@/lib/actions/expenses";
 import type { categorySpending } from "@/lib/calculations";
 import { useTranslations } from "@/i18n/client";
+import { useConfirmSubmit } from "@/components/ui/ConfirmProvider";
 
 /** A category's spending this month with formatted amounts (limitLabel is null without a limit). */
 export type CategoryTotalItem = ReturnType<typeof categorySpending>[number] & { spentLabel: string; limitLabel: string | null };
@@ -29,6 +30,7 @@ function barColor(percent: number) {
 }
 
 function TransactionRow({ item, canEdit }: { item: ExpenseListItem; canEdit: boolean }) {
+  const confirmSubmit = useConfirmSubmit();
   const [state, formAction, pending] = useActionState(deleteExpenseAction, {});
   const t = useTranslations("dashboard");
 
@@ -44,9 +46,7 @@ function TransactionRow({ item, canEdit }: { item: ExpenseListItem; canEdit: boo
           {canEdit && item.canDelete ? (
             <form
               action={formAction}
-              onSubmit={event => {
-                if (!window.confirm(t("breakdown.confirmDelete", { title: item.title }))) event.preventDefault();
-              }}
+              onSubmit={confirmSubmit({ title: t("breakdown.confirmDelete", { title: item.title }), confirmLabel: t("breakdown.delete") })}
             >
               <input type="hidden" name="expenseId" value={item.id} />
               <button

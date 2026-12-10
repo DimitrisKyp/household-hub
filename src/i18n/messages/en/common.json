@@ -49,5 +49,8 @@
     "taskDone": "{name} finished {title}"
   },
   "showPassword": "Show password",
-  "hidePassword": "Hide password"
+  "hidePassword": "Hide password",
+  "confirm": {
+    "cancel": "Cancel"
+  }
 }

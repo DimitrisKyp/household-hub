@@ -49,5 +49,8 @@
     "taskDone": "{name} ολοκλήρωσε το {title}"
   },
   "showPassword": "Εμφάνιση κωδικού",
-  "hidePassword": "Απόκρυψη κωδικού"
+  "hidePassword": "Απόκρυψη κωδικού",
+  "confirm": {
+    "cancel": "Ακύρωση"
+  }
 }

@@ -8,6 +8,7 @@ import type { Frequency, RecurringType } from "@/db/schema";
 import { useTranslations } from "@/i18n/client";
 import { addRecurringItemAction, deleteRecurringItemAction, updateBillCategoryAction } from "@/lib/actions/budget";
 import type { recurringRow } from "@/lib/budget-view";
+import { useConfirmSubmit } from "@/components/ui/ConfirmProvider";
 
 /** A recurring income or bill as the pages pass it (built on the server by recurringRow). */
 export type RecurringListItem = ReturnType<typeof recurringRow>;
@@ -187,6 +188,7 @@ type ItemRowProps = {
 };
 
 function ItemRow({ item, canEdit, amountColor, categories }: ItemRowProps) {
+  const confirmSubmit = useConfirmSubmit();
   const [state, formAction, pending] = useActionState(deleteRecurringItemAction, {});
   const [categoryState, categoryAction, categoryPending] = useActionState(updateBillCategoryAction, {});
   const t = useTranslations("budget");
@@ -208,9 +210,7 @@ function ItemRow({ item, canEdit, amountColor, categories }: ItemRowProps) {
           {canEdit ? (
             <form
               action={formAction}
-              onSubmit={event => {
-                if (!window.confirm(t("recurring.confirmRemove", { title: item.title }))) event.preventDefault();
-              }}
+              onSubmit={confirmSubmit({ title: t("recurring.confirmRemove", { title: item.title }), confirmLabel: t("recurring.remove") })}
             >
               <input type="hidden" name="itemId" value={item.id} />
               <Button

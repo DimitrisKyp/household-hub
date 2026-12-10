@@ -152,6 +152,9 @@ Set these in Vercel (Settings → Environment Variables, Production) and redeplo
   `https://nestestia.com/api/auth/callback/google`; then set `GOOGLE_CLIENT_ID` and
   `GOOGLE_CLIENT_SECRET`.
 - **AI month summary and assistant:** set `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`).
+- **Bank connections:** set `ENABLE_BANKING_APP_ID` and `ENABLE_BANKING_PRIVATE_KEY` (README,
+  "Connected banks"), with `https://nestestia.com/api/bank/callback` among the application's redirect
+  URLs. The daily sync runs at 04:00 UTC (`vercel.json`) with the same `CRON_SECRET` as the reminders.
 
 ## Future: moving to a real server
 

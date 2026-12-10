@@ -92,6 +92,20 @@
       "when": 1796824263632,
       "tag": "0012_user_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796888725481,
+      "tag": "0013_bank_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796893242941,
+      "tag": "0014_drop_assets",
+      "breakpoints": true
     }
   ]
 }

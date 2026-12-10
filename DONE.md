@@ -91,6 +91,16 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ## Features
 
+- [x] **Finances = income + bank:** "What you own" (assets, net worth) is gone, replaced by the
+      connected banks' balances; the Bank page moved into Finances (`/bank` redirects there). The
+      Excel export has a "Bank accounts" sheet instead of "Assets". Migration 0014 drops the `asset`
+      table.
+
+- [x] **Live bank connection (code):** a Bank page that connects Greek banks through Enable Banking
+      (read-only PSD2, the owner logs in at the bank), shows each account's balance (also on the
+      dashboard), syncs daily and with "Sync now", asks to reconnect two weeks before the consent ends,
+      and lists money going out for review like the statement import (import or dismiss). Migration 0013. README, "Connected banks".
+
 - [x] **Profile photos:** upload a photo on the Account page (cropped and resized in the browser,
       JPEG/PNG/WebP up to 200 KB checked by its bytes, stored in `user_avatar`, served only to the
       household by `/api/avatar/[userId]`). Replaces the `images.remotePatterns` item: uploaded photos

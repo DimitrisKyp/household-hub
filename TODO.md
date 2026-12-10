@@ -16,9 +16,14 @@ Live at https://nestestia.com on Vercel + Supabase (DEPLOYMENT.md).
 - [ ] When the next reminder comes due, check its email arrives (`emailed_at` is set on the
       notification; the cron log's `emailErrors` > 0 means SMTP refused it). An email goes out
       once, in the remind window or on the due date, and only for bills with "Set a reminder" on.
-- [ ] Live bank connection for Piraeus and Alpha Bank (read-only, PSD2 account information), on top of
-      the statement import: Enable Banking's free "restricted" mode for your own accounts. First check
-      both banks are on its list. Consents run out after some months, so it needs a "reconnect" prompt.
+- [ ] **Bank connections live** (the code is done: README, "Connected banks"): register a production
+      application at enablebanking.com with the redirect URL `https://nestestia.com/api/bank/callback`,
+      link your Piraeus and Alpha Bank accounts in its Control Panel (restricted mode, free), and check
+      both banks appear on the Finances page's list. Then apply migrations `0013_bank_connections` and `0014_drop_assets` to
+      the production database (0014 deletes the old "What you own" entries for good), set `ENABLE_BANKING_APP_ID` and `ENABLE_BANKING_PRIVATE_KEY` in Vercel, and
+      deploy. Locally the same two variables in `.env.local`; whether Enable Banking accepts an
+      `http://localhost:3000/...` redirect URL is still to be seen.
+- [ ] Privacy and terms addition
 - [ ] Create mobile app with the same server/database
 
 Moving off Vercel + Supabase to a server of our own isn't planned; if it ever is, the checklist is

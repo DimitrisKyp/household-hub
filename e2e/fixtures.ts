@@ -17,5 +17,11 @@ export const test = base.extend({
 
 export { expect };
 
-/** Accepts the next confirm() dialog (used by delete buttons). */
-export const acceptNextDialog = (page: Page) => page.once("dialog", dialog => dialog.accept());
+/** Confirms the "Are you sure?" dialog (ui/ConfirmProvider) that a delete or remove button opened. */
+export async function confirmDialog(page: Page) {
+  // The one with a confirm button: another dialog (e.g. the breakdown drawer) may be open below it.
+  const dialog = page.locator("dialog[open]:has(button[data-confirm])");
+  await expect(dialog).toBeVisible();
+  await dialog.locator("button[data-confirm]").click();
+  await expect(dialog).toBeHidden();
+}

@@ -1,10 +1,11 @@
 // Stand-in for the news feed, the exchange-rate API, Have I Been Pwned's Pwned Passwords API and the
-// language model APIs (the AI month summary, e2e/ai-stub.mts) during browser tests, so the tests
+// language model APIs (the AI month summary, e2e/ai-stub.mts) and Enable Banking (e2e/bank-stub.mts) during browser tests, so the tests
 // never depend on the internet or spend money. `POST /__mode/<ok|empty|fail>` switches how it
 // answers; `POST /__gemini/<step,step>` how the next Gemini requests are answered (GeminiScript).
 import { createHash } from "node:crypto";
 import http from "node:http";
 import { handleClaude, handleGemini, scriptGemini, type GeminiScript } from "./ai-stub.mts";
+import { handleBank } from "./bank-stub.mts";
 import { MARKET_STUB_PORT } from "./env.mts";
 
 let mode = "ok";
@@ -65,7 +66,7 @@ const server = http.createServer((request, response) => {
   if (url.pathname === "/health") return send(200, "text/plain", "ok");
   if (mode === "fail") return send(503, "text/plain", "unavailable");
 
-  if (handleGemini(request, response, url) || handleClaude(request, response, url)) return;
+  if (handleGemini(request, response, url) || handleClaude(request, response, url) || handleBank(request, response, url)) return;
 
   const range = /^\/pwned\/range\/([0-9A-F]{5})$/i.exec(url.pathname);
   if (range) return send(200, "text/plain", pwnedRange(range[1].toUpperCase()));

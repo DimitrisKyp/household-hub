@@ -36,6 +36,15 @@ describe("policy: roles", () => {
     expect(can(viewer, "assistant.ask")).toBe(true);
   });
 
+  it("lets only the owner connect or remove a bank, and owners and editors sync it", () => {
+    expect(can(owner, "bank.manage")).toBe(true);
+    expect(can(editor, "bank.manage")).toBe(false);
+    expect(can(viewer, "bank.manage")).toBe(false);
+    expect(can(owner, "bank.sync")).toBe(true);
+    expect(can(editor, "bank.sync")).toBe(true);
+    expect(can(viewer, "bank.sync")).toBe(false);
+  });
+
   it("denies when there is no subject, or the action is unknown", () => {
     expect(can(null, "household.read")).toBe(false);
     expect(can(undefined, "household.read")).toBe(false);

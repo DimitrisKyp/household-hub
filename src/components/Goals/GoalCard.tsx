@@ -9,6 +9,7 @@ import { useTranslations } from "@/i18n/client";
 import type { GoalStatus } from "@/db/schema";
 import { addContributionAction, deleteGoalAction, setGoalStatusAction } from "@/lib/actions/goals";
 import type { goalView } from "@/lib/calculations";
+import { useConfirmSubmit } from "@/components/ui/ConfirmProvider";
 
 /** A goal as the Goals page passes it: goalView's labels in the UI language. */
 export type GoalCardItem = ReturnType<typeof goalView>;
@@ -77,6 +78,7 @@ function ContributionForm({ goal, canWithdraw }: { goal: GoalCardItem; canWithdr
 }
 
 function StatusButtons({ goal }: { goal: GoalCardItem }) {
+  const confirmSubmit = useConfirmSubmit();
   const [statusState, statusAction, statusPending] = useActionState(setGoalStatusAction, {});
   const [deleteState, deleteAction, deletePending] = useActionState(deleteGoalAction, {});
   const t = useTranslations("goals");
@@ -102,9 +104,7 @@ function StatusButtons({ goal }: { goal: GoalCardItem }) {
         ))}
         <form
           action={deleteAction}
-          onSubmit={event => {
-            if (!window.confirm(t("card.confirmDelete", { name: goal.name }))) event.preventDefault();
-          }}
+          onSubmit={confirmSubmit({ title: t("card.confirmDelete", { name: goal.name }), confirmLabel: t("card.delete") })}
         >
           <input type="hidden" name="goalId" value={goal.id} />
           <Button

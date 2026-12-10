@@ -49,7 +49,10 @@ export type PolicyResources = {
   "expense.delete": InHousehold & { createdByUserId: string | null; createdAt: Date; spentOn: string };
   "category.manage": InHousehold;
   "recurring.manage": InHousehold;
-  "asset.manage": InHousehold;
+  /** Connecting a bank, reconnecting it when its consent runs out, removing it. */
+  "bank.manage": InHousehold;
+  /** Asking the connected banks for the latest balances and transactions ("Sync now"). */
+  "bank.sync": InHousehold;
   "goal.manage": InHousehold;
   /** Taking money out of a goal: `ownerUserId` is whose goal it is (null = nobody's). */
   "goal.withdraw": InHousehold & { ownerUserId: string | null };
@@ -127,7 +130,11 @@ const RULES: { [A in Action]: Rule<A> } = {
       (item.createdByUserId === subject.userId || env.now.getTime() - item.createdAt.getTime() < UNDO_WINDOW_MS)),
   "category.manage": isEditor,
   "recurring.manage": isEditor,
-  "asset.manage": isEditor,
+  // A bank connection reads someone's own accounts with their bank login, so the owner decides
+  // which ones. Everyone sees the balances ("household.read"); the transactions become expenses
+  // through "expense.create", like a statement import.
+  "bank.manage": isOwner,
+  "bank.sync": isEditor,
   "goal.manage": isEditor,
   // Anyone who edits may add to a goal; taking money out is for the goal's owner (or the household's).
   "goal.withdraw": (subject, item) => isOwner(subject) || (isEditor(subject) && item.ownerUserId === subject.userId),

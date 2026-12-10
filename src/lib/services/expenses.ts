@@ -1,5 +1,5 @@
 // Day-to-day expenses: the lists, search and totals behind the dashboard, Transactions and
-// Insights pages, and adding or deleting one.
+// Insights pages, and adding, changing or deleting one.
 import "server-only";
 import { and, asc, desc, eq, gte, ilike, lt, lte, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -36,14 +36,14 @@ export async function firstExpenseDate(ctx: ServiceContext): Promise<string | nu
 const deleteAttributes = { createdByUserId: expense.createdByUserId, createdAt: expense.createdAt, spentOn: expense.spentOn };
 
 /**
- * Adds `canDelete` to each row: whether the current user may delete it (lib/policy.ts), so the
- * pages show a Delete button only where it would work. The service checks again on delete.
+ * Adds `canDelete` and `canUpdate` to each row: whether the current user may delete or change it
+ * (lib/policy.ts), so the pages show the buttons only where they would work. The service checks again.
  */
 function withCanDelete<Row extends { createdByUserId: string | null; createdAt: Date; spentOn: string }>(ctx: ServiceContext, rows: Row[]) {
-  return rows.map(({ createdByUserId, createdAt, ...row }) => ({
-    ...row,
-    canDelete: can(ctx.subject, "expense.delete", { householdId: ctx.householdId, createdByUserId, createdAt, spentOn: row.spentOn }),
-  }));
+  return rows.map(({ createdByUserId, createdAt, ...row }) => {
+    const item = { householdId: ctx.householdId, createdByUserId, createdAt, spentOn: row.spentOn };
+    return { ...row, canDelete: can(ctx.subject, "expense.delete", item), canUpdate: can(ctx.subject, "expense.update", item) };
+  });
 }
 
 /** Expenses with spent_on in [from, to), newest first, with category and payer names. */
@@ -105,7 +105,9 @@ export async function searchExpenses(ctx: ServiceContext, filters: TransactionFi
       id: expense.id,
       title: expense.title,
       amount: expense.amount,
+      categoryId: expense.categoryId,
       categoryName: category.name,
+      paidByUserId: expense.paidByUserId,
       paidByName: user.name,
       ...deleteAttributes,
     })
@@ -182,35 +184,61 @@ export const expenseSchema = (today: string) =>
 
 export type ExpenseInput = z.input<ReturnType<typeof expenseSchema>>;
 
-// Adding or deleting an expense changes the dashboard and Transactions pages.
+// Adding, changing or deleting an expense changes the dashboard and Transactions pages.
 function refreshExpensePages() {
   revalidatePath("/");
   revalidatePath("/transactions");
 }
 
-/** Adds an expense. Returns its display name ("Bakery", or the category's name without a title). */
-export async function createExpense(ctx: ServiceContext, input: ExpenseInput): Promise<ServiceResult<{ name: string; amount: number }>> {
-  authorize(ctx.subject, "expense.create");
-  const today = todayIn(ctx.timezone);
-  const parsed = parseInput(expenseSchema(today), input);
+/**
+ * The checks an expense's values need, adding or changing one: the schema, a category and payer
+ * from this household, and a date in a month the person may change. `keep`: what a saved expense
+ * already has may stay: an archived category (it just can't be picked for new ones), and a payer who
+ * has since left the household.
+ */
+async function checkExpenseInput(
+  ctx: ServiceContext,
+  input: ExpenseInput,
+  keep: { categoryId?: string; paidByUserId?: string | null } = {},
+) {
+  const parsed = parseInput(expenseSchema(todayIn(ctx.timezone)), input);
 
   // The category and the payer must belong to this household (ids come from the browser).
   const [found, payerRole] = await Promise.all([
-    findCategory(ctx.householdId, input.categoryId),
-    input.paidByUserId ? findMemberRole(ctx.householdId, input.paidByUserId) : null,
+    findCategory(ctx.householdId, input.categoryId, { allowArchived: Boolean(keep.categoryId) && input.categoryId === keep.categoryId }),
+    input.paidByUserId && input.paidByUserId !== keep.paidByUserId ? findMemberRole(ctx.householdId, input.paidByUserId) : "kept",
   ]);
   const failed = allFieldErrors(parsed, {
     ...(found ? {} : { categoryId: { key: "actions.chooseCategory" } }),
     ...(input.paidByUserId && !payerRole ? { paidByUserId: { key: "actions.chooseMember" } } : {}),
   });
   // `failed` covers both other checks; repeating them lets TypeScript narrow `parsed` and `found`.
-  if (failed || !parsed.ok || !found) return failed ?? invalid({});
+  if (failed || !parsed.ok || !found) return { failure: failed ?? invalid({}) } as const;
   const values = parsed.data;
   // Step 3 of core.ts: the rule that needs the input's attributes. A closed month is something the
   // person can fix (pick another date), so it's a message on the field, not an error.
   if (!can(ctx.subject, "expense.createOn", { householdId: ctx.householdId, spentOn: values.spentOn })) {
-    return invalid({ spentOn: { key: "actions.monthClosed" } });
+    return { failure: invalid({ spentOn: { key: "actions.monthClosed" } }) } as const;
   }
+  return { values, category: found } as const;
+}
+
+/** The budget alert for a category's month; the expense is saved either way. */
+async function checkAlert(ctx: ServiceContext, categoryId: string, spentOn: string) {
+  try {
+    await checkBudgetAlert({ householdId: ctx.householdId, categoryId, spentOn, today: todayIn(ctx.timezone), currency: ctx.currency });
+  } catch (error) {
+    // A missed alert isn't worth failing the form for.
+    console.error("Budget alert check failed", error);
+  }
+}
+
+/** Adds an expense. Returns its display name ("Bakery", or the category's name without a title). */
+export async function createExpense(ctx: ServiceContext, input: ExpenseInput): Promise<ServiceResult<{ name: string; amount: number }>> {
+  authorize(ctx.subject, "expense.create");
+  const checked = await checkExpenseInput(ctx, input);
+  if (checked.failure) return checked.failure;
+  const { values, category: found } = checked;
 
   await db.insert(expense).values({
     householdId: ctx.householdId,
@@ -221,12 +249,7 @@ export async function createExpense(ctx: ServiceContext, input: ExpenseInput): P
     paidByUserId: values.paidByUserId || null,
     createdByUserId: ctx.user.id,
   });
-  try {
-    await checkBudgetAlert({ householdId: ctx.householdId, categoryId: found.id, spentOn: values.spentOn, today, currency: ctx.currency });
-  } catch (error) {
-    // The expense is saved either way; a missed alert isn't worth failing the form for.
-    console.error("Budget alert check failed", error);
-  }
+  await checkAlert(ctx, found.id, values.spentOn);
   refreshExpensePages();
   const name = expenseName(values.title, found.name);
   await announce(
@@ -234,6 +257,53 @@ export async function createExpense(ctx: ServiceContext, input: ExpenseInput): P
     "expenses",
     liveMessage("expenseAdded", { name: ctx.user.name, title: name, amount: values.amount, currency: ctx.currency }),
   );
+  return ok({ name, amount: values.amount });
+}
+
+/**
+ * Changes one of the household's expenses, if the policy allows it for this one (lib/policy.ts) and
+ * for its new date. Who added it and when stay as they were, so the 24-hour window doesn't restart.
+ * An imported expense keeps its bank fingerprint, so importing the same statement again still skips it.
+ */
+export async function updateExpense(
+  ctx: ServiceContext,
+  expenseId: string,
+  input: ExpenseInput,
+): Promise<ServiceResult<{ name: string; amount: number }>> {
+  // Checked before the lookup, so a viewer can't probe which ids exist.
+  authorize(ctx.subject, "expense.create");
+  const gone = notFound("actions.notFound");
+  if (!UUID_PATTERN.test(expenseId)) return gone;
+
+  const [found] = await db
+    .select({ id: expense.id, categoryId: expense.categoryId, paidByUserId: expense.paidByUserId, ...deleteAttributes })
+    .from(expense)
+    .where(and(eq(expense.id, expenseId), eq(expense.householdId, ctx.householdId)));
+  if (!found) return gone;
+  // As with delete: the 24 hours or the month can run out while the dialog is open.
+  if (!can(ctx.subject, "expense.update", { householdId: ctx.householdId, ...found })) return conflict("actions.editNotAllowed");
+
+  const checked = await checkExpenseInput(ctx, input, { categoryId: found.categoryId, paidByUserId: found.paidByUserId });
+  if (checked.failure) return checked.failure;
+  const { values, category: chosen } = checked;
+
+  const [updated] = await db
+    .update(expense)
+    .set({
+      categoryId: chosen.id,
+      title: values.title || NO_EXPENSE_TITLE,
+      amount: values.amount,
+      spentOn: values.spentOn,
+      paidByUserId: values.paidByUserId || null,
+    })
+    .where(and(eq(expense.id, found.id), eq(expense.householdId, ctx.householdId)))
+    .returning({ id: expense.id });
+  if (!updated) return gone;
+  // The new category or month may now be over its limit.
+  await checkAlert(ctx, chosen.id, values.spentOn);
+  refreshExpensePages();
+  const name = expenseName(values.title, chosen.name);
+  await announce(ctx, "expenses", liveMessage("expenseUpdated", { name: ctx.user.name, title: name }));
   return ok({ name, amount: values.amount });
 }
 

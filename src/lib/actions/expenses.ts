@@ -7,7 +7,7 @@ import { failureState } from "@/lib/action-state";
 import { requireHousehold } from "@/lib/dal";
 import { formatMoney } from "@/lib/format";
 import { field, fields, type FormState } from "@/lib/forms";
-import { createExpense, deleteExpense, type ExpenseInput } from "@/lib/services/expenses";
+import { createExpense, deleteExpense, updateExpense, type ExpenseInput } from "@/lib/services/expenses";
 
 const EXPENSE_FIELDS = ["title", "amount", "categoryId", "paidByUserId", "spentOn"] as const;
 
@@ -32,4 +32,13 @@ export async function deleteExpenseAction(_previousState: FormState, formData: F
   const ctx = await requireHousehold();
   const [result, t] = await Promise.all([deleteExpense(ctx, field(formData, "expenseId")), getTranslations("dashboard")]);
   return result.ok ? { success: t("actions.deleted") } : failureState(t, result);
+}
+
+export async function updateExpenseAction(_previousState: ExpenseFormState, formData: FormData): Promise<ExpenseFormState> {
+  const ctx = await requireHousehold();
+  const values = fields(formData, EXPENSE_FIELDS);
+  const [result, t] = await Promise.all([updateExpense(ctx, field(formData, "expenseId"), values), getTranslations("dashboard")]);
+  if (!result.ok) return failureState(t, result, { values });
+  const { name, amount } = result.data;
+  return { success: t("actions.updated", { title: name, amount: formatMoney(amount, ctx.currency, await getLocale()) }), values };
 }

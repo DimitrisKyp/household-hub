@@ -59,7 +59,9 @@
     "deleteItem": "Delete {title}",
     "confirmDelete": "Delete {title}?",
     "locked": "Locked",
-    "deleteRules": "You can delete expenses you added, and anyone's within 24 hours of it being added. A month closes for changes at the end of the following month. The owner can change anything."
+    "deleteRules": "You can change or delete expenses you added, and anyone's within 24 hours of it being added. A month closes for changes at the end of the following month. The owner can change anything.",
+    "edit": "Edit",
+    "editItem": "Edit {title}"
   },
   "import": {
     "metaTitle": "Import a bank statement",
@@ -163,5 +165,18 @@
       "possibleDuplicate": "an expense with the same day and amount is already in the app (typed in by hand or from a statement): not selected, check it isn't the same one.",
       "closed": "in a month closed for changes: it can't be added."
     }
+  },
+  "edit": {
+    "title": "Edit expense",
+    "description": "Description (optional)",
+    "amount": "Amount",
+    "date": "Date",
+    "category": "Category",
+    "paidBy": "Paid by",
+    "notSet": "Not set",
+    "archived": "{name} (archived)",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "cancel": "Cancel"
   }
 }

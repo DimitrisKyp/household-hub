@@ -10,7 +10,7 @@ import { getLocale, getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
 import { categorySpending, goalView } from "@/lib/calculations";
 import { expenseName, formatDay, formatMoney, formatMonth, NO_EXPENSE_TITLE, todayIn } from "@/lib/format";
-import { can, firstOpenDay } from "@/lib/policy";
+import { can, firstExpenseDay } from "@/lib/policy";
 import { reminderBadge } from "@/lib/reminders";
 import { bankOverview, pendingBankCount } from "@/lib/services/bank";
 import { listCategories } from "@/lib/services/categories";
@@ -28,11 +28,8 @@ export default async function DashboardPage() {
   const locale = await getLocale();
   const money = (amount: number) => formatMoney(amount, currency, locale);
   const today = todayIn(timezone);
-  // The date picker's earliest day. Asks the policy rather than checking the role here: if the day
-  // before the open months is allowed (it is for the owner), there's no limit.
-  const openFrom = firstOpenDay(today);
-  const dayBeforeOpen = new Date(Date.parse(`${openFrom}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-  const firstDay = can(subject, "expense.createOn", { householdId: subject.householdId, spentOn: dayBeforeOpen }) ? null : openFrom;
+  // The date picker's earliest day (null: no limit).
+  const firstDay = firstExpenseDay(subject, today);
 
   // This month's numbers are shared with the top bar (see the layout), which shows what's left.
   const [

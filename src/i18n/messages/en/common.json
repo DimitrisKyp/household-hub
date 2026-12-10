@@ -46,7 +46,8 @@
     "expenseDeleted": "{name} deleted {title}",
     "remindersUpdated": "{name} updated the reminders",
     "billPaid": "{name} marked {title} as paid",
-    "taskDone": "{name} finished {title}"
+    "taskDone": "{name} finished {title}",
+    "expenseUpdated": "{name} changed {title}"
   },
   "showPassword": "Show password",
   "hidePassword": "Hide password",

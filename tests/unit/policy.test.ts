@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { authorize, can, firstOpenDay, ForbiddenError, isMonthOpen, type Subject } from "@/lib/policy";
+import { authorize, can, firstExpenseDay, firstOpenDay, ForbiddenError, isMonthOpen, type Subject } from "@/lib/policy";
 
 const HOME = "household-1";
 const owner: Subject = { userId: "u-owner", householdId: HOME, role: "owner", timezone: "Europe/Athens" };
@@ -152,6 +152,27 @@ describe("policy: dates and who added it (environment + resource attributes)", (
     expect(can(editor, "expense.delete", october)).toBe(false);
     expect(can(owner, "expense.delete", october)).toBe(true);
     expect(can(owner, "expense.delete", expense(editor.userId, hoursAgo(24 * 365), "2025-06-01"))).toBe(true);
+  });
+
+  it("lets the same people change an expense as may delete it", () => {
+    const cases = [
+      [editor, expense(editor.userId, hoursAgo(24 * 30))],
+      [editor, expense(owner.userId, hoursAgo(23))],
+      [editor, expense(owner.userId, hoursAgo(24))],
+      [editor, expense(editor.userId, hoursAgo(1), "2026-10-15")],
+      [owner, expense(editor.userId, hoursAgo(24 * 365), "2025-06-01")],
+      [viewer, expense(viewer.userId, hoursAgo(1))],
+    ] as const;
+    for (const [subject, item] of cases) {
+      expect(can(subject, "expense.update", item)).toBe(can(subject, "expense.delete", item));
+    }
+    expect(can(editor, "expense.update", expense(owner.userId, hoursAgo(24)))).toBe(false);
+    expect(can(owner, "expense.update", expense(editor.userId, hoursAgo(24 * 365), "2025-06-01"))).toBe(true);
+  });
+
+  it("gives date pickers the first open day for editors, and no limit for the owner", () => {
+    expect(firstExpenseDay(editor, "2026-12-03")).toBe("2026-11-01");
+    expect(firstExpenseDay(owner, "2026-12-03")).toBeNull();
   });
 
   it("lets only a goal's owner (or the household owner) take money out", () => {

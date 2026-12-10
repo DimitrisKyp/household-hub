@@ -84,6 +84,10 @@ export default defineConfig({
         // Made-up keys, so "Continue with Google" shows (e2e/google-sign-in.spec.ts).
         GOOGLE_CLIENT_ID: "e2e-google-client-id",
         GOOGLE_CLIENT_SECRET: "e2e-google-client-secret",
+        // Bank connections talk to the stand-in for Enable Banking (e2e/bank-stub.mts); the household's
+        // application is set up in e2e/bank.spec.ts, and its key encrypted with this secret.
+        BANK_CREDENTIALS_SECRET: "e2e-only-bank-credentials-secret-0123456789",
+        ENABLE_BANKING_API_URL: `${MARKET_STUB_URL}/enablebanking`,
         // Short, so the tests can see a refresh fail and stale data being shown.
         MARKET_CACHE_SECONDS: "2",
         // Every test request comes from one address; don't let the telemetry rate limit get in the way.

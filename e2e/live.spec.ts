@@ -1,5 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
-import { authFile, expect, test } from "./fixtures.ts";
+import { confirmDialog, authFile, expect, test } from "./fixtures.ts";
 import { today } from "./helpers/dates.ts";
 import { resetHousehold, sql, type Role, type TestHousehold } from "./helpers/db.ts";
 
@@ -109,8 +109,8 @@ test("someone removed from the household loses access straight away", async ({ p
   const viewer = await openAs(browser, "viewer", "/");
 
   await page.goto("/members");
-  page.once("dialog", dialog => dialog.accept());
   await page.locator("li", { hasText: "Test Viewer" }).getByRole("button", { name: "Remove" }).click();
+  await confirmDialog(page);
   await expect(page.locator("li", { hasText: "Test Viewer" })).toHaveCount(0);
   await expect(page.getByText("Test Viewer was removed from the household.")).toBeVisible();
 

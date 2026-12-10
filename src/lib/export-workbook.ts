@@ -137,7 +137,10 @@ export function buildExportWorkbook({ data, period, household, locale: requested
   const active = data.recurring.filter(row => row.isActive);
   const monthlyOf = (type: "income" | "expense") =>
     cents(active.filter(row => row.type === type).reduce((sum, row) => sum + row.monthlyAmount, 0));
-  const netWorth = cents(data.assets.reduce((sum, row) => sum + row.value, 0));
+  // Accounts in another currency can't be added to the household's; they're on their own sheet.
+  const bankBalance = cents(
+    data.bankAccounts.filter(row => row.currency === household.currency).reduce((sum, row) => sum + (row.balance ?? 0), 0),
+  );
 
   const summary = workbook.addWorksheet(t("sheets.summary"));
   summary.columns = [{ width: 38 }, { width: 22 }, { width: 18 }, { width: 12 }];
@@ -165,7 +168,7 @@ export function buildExportWorkbook({ data, period, household, locale: requested
     [t("summary.monthlyIncome"), monthlyOf("income"), "money"],
     [t("summary.monthlyBills"), monthlyOf("expense"), "money"],
     [t("summary.contributed"), contributed, "money"],
-    [t("summary.netWorth"), netWorth, "money"],
+    [t("summary.bankBalance"), bankBalance, "money"],
   ];
   const addPairs = (startRow: number, pairs: [string, CellValue, Format?][]) =>
     pairs.forEach(([label, value, format], index) => {
@@ -300,13 +303,16 @@ export function buildExportWorkbook({ data, period, household, locale: requested
   );
 
   addTable(
-    t("sheets.assets"),
+    t("sheets.bankAccounts"),
     [
-      { header: t("columns.name"), width: 28, value: row => row.name },
-      { header: t("columns.kind"), width: 16, value: row => budget(`assets.kinds.${row.kind}`) },
-      { header: t("columns.value"), width: 16, format: "money", value: row => row.value, total: true },
+      { header: t("columns.bank"), width: 22, value: row => row.bankName },
+      { header: t("columns.account"), width: 28, value: row => row.name },
+      { header: t("columns.iban"), width: 18, value: row => row.maskedIban },
+      { header: t("columns.currency"), width: 10, value: row => row.currency },
+      { header: t("columns.balance"), width: 16, format: "money", value: row => row.balance },
+      { header: t("columns.updated"), width: 12, format: "date", value: row => excelDate(row.balanceAt?.toISOString().slice(0, 10)) },
     ],
-    data.assets,
+    data.bankAccounts,
   );
 
   // ── Meta (hidden): what a later import needs to read the file back ───────────

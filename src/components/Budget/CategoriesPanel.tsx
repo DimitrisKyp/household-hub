@@ -8,6 +8,7 @@ import TextField, { FormError, FormSuccess, InlineMessage } from "@/components/u
 import { addCategoryAction, deleteCategoryAction, setCategoryArchivedAction, updateCategoryLimitAction } from "@/lib/actions/budget";
 import Button from "@/components/ui/Button";
 import { useTranslations } from "@/i18n/client";
+import { useConfirmSubmit } from "@/components/ui/ConfirmProvider";
 
 type CategoryQueryRow = Awaited<ReturnType<typeof listCategories>>[number];
 
@@ -44,12 +45,11 @@ function ArchiveButton({ item, archive, onResult }: { item: ArchivedCategoryItem
 // Only works for a category with no expenses; otherwise the server says to archive it instead.
 function DeleteButton({ item, onResult }: { item: ArchivedCategoryItem; onResult: RowAction }) {
   const t = useTranslations("budget");
+  const confirmSubmit = useConfirmSubmit();
   return (
     <form
       action={onResult}
-      onSubmit={event => {
-        if (!window.confirm(t("categories.confirmDelete", { name: item.name }))) event.preventDefault();
-      }}
+      onSubmit={confirmSubmit({ title: t("categories.confirmDelete", { name: item.name }), confirmLabel: t("categories.delete") })}
     >
       <input type="hidden" name="categoryId" value={item.id} />
       <button

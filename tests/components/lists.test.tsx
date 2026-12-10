@@ -6,7 +6,7 @@ import CategoryBars from "@/components/Insights/CategoryBars";
 import TransactionsTable from "@/components/Transactions/TransactionsTable";
 import type { TransactionFilters } from "@/lib/transaction-filters";
 
-vi.mock("@/lib/actions/expenses", () => ({ addExpenseAction: vi.fn(), deleteExpenseAction: vi.fn() }));
+vi.mock("@/lib/actions/expenses", () => ({ addExpenseAction: vi.fn(), deleteExpenseAction: vi.fn(), updateExpenseAction: vi.fn() }));
 
 describe("CategoryBars", () => {
   it("lists categories in the given (ranked) order with amount and share", () => {
@@ -43,16 +43,29 @@ describe("TransactionsTable", () => {
     {
       id: "e1",
       title: "Supermarket",
+      amount: "120.4",
+      spentOn: "2026-11-02",
+      categoryId: "c1",
       categoryName: "Groceries",
+      paidByUserId: null,
       paidByName: null,
       dayLabel: "2 Nov 2026",
       amountLabel: "€120.40",
       canDelete: true,
+      canUpdate: true,
     },
   ];
+  const editOptions = {
+    categories: [{ id: "c1", name: "Groceries", isArchived: false }],
+    members: [{ userId: "u1", name: "Alex" }],
+    today: "2026-11-18",
+    firstDay: null,
+  };
 
   it("marks the sorted column and links to the other pages", () => {
-    render(<TransactionsTable rows={rows} filters={filters} pageCount={3} canEdit={false} showDeleteRules={false} />);
+    render(
+      <TransactionsTable rows={rows} filters={filters} pageCount={3} canEdit={false} showDeleteRules={false} editOptions={editOptions} />,
+    );
     expect(screen.getByRole("columnheader", { name: /Amount/ })).toHaveAttribute("aria-sort", "descending");
     expect(screen.getByRole("columnheader", { name: /Date/ })).toHaveAttribute("aria-sort", "none");
     expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
@@ -64,15 +77,17 @@ describe("TransactionsTable", () => {
     expect(screen.getByRole("cell", { name: "—" })).toBeInTheDocument(); // no payer
   });
 
-  it("shows delete buttons only to editors", () => {
-    const { rerender } = render(<TransactionsTable rows={rows} filters={filters} pageCount={1} canEdit={false} showDeleteRules={false} />);
+  it("shows edit and delete buttons only to editors", () => {
+    const { rerender } = render(
+      <TransactionsTable rows={rows} filters={filters} pageCount={1} canEdit={false} showDeleteRules={false} editOptions={editOptions} />,
+    );
     expect(screen.queryByRole("button", { name: "Delete Supermarket" })).not.toBeInTheDocument();
-    rerender(<TransactionsTable rows={rows} filters={filters} pageCount={1} canEdit showDeleteRules={false} />);
+    rerender(<TransactionsTable rows={rows} filters={filters} pageCount={1} canEdit showDeleteRules={false} editOptions={editOptions} />);
     expect(screen.getByRole("button", { name: "Delete Supermarket" })).toBeInTheDocument();
   });
 
   it("shows an empty state", () => {
-    render(<TransactionsTable rows={[]} filters={filters} pageCount={1} canEdit showDeleteRules={false} />);
+    render(<TransactionsTable rows={[]} filters={filters} pageCount={1} canEdit showDeleteRules={false} editOptions={editOptions} />);
     expect(screen.getByText("No transactions match these filters.")).toBeInTheDocument();
   });
 });

@@ -46,8 +46,19 @@
     "expenseDeleted": "{name} διέγραψε το έξοδο «{title}»",
     "remindersUpdated": "{name} ενημέρωσε τις υπενθυμίσεις",
     "billPaid": "{name} σημείωσε το {title} ως πληρωμένο",
-    "taskDone": "{name} ολοκλήρωσε το {title}"
+    "taskDone": "{name} ολοκλήρωσε το {title}",
+    "expenseUpdated": "{name} άλλαξε το έξοδο «{title}»"
   },
   "showPassword": "Εμφάνιση κωδικού",
-  "hidePassword": "Απόκρυψη κωδικού"
+  "hidePassword": "Απόκρυψη κωδικού",
+  "confirm": {
+    "cancel": "Ακύρωση"
+  },
+  "legal": {
+    "label": "Νομικά",
+    "privacy": "Πολιτική απορρήτου",
+    "terms": "Όροι χρήσης",
+    "updated": "Τελευταία ενημέρωση: {date}",
+    "home": "Επιστροφή στο Household Hub"
+  }
 }

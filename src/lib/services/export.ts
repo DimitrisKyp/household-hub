@@ -1,11 +1,11 @@
 // Everything the Excel export (lib/export-workbook.ts, /api/export) puts in the file, read in one go.
 // Dated rows (expenses, goal contributions, tasks by due date) are limited to the chosen period;
-// the rest (categories, recurring items, goals, assets) are the household's current state.
+// the rest (categories, recurring items, goals, bank account balances) are the household's current state.
 import "server-only";
 import { and, asc, count, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/db";
-import { asset, category, expense, goal, goalContribution, recurringItem, task, user } from "@/db/schema";
+import { bankAccount, bankConnection, category, expense, goal, goalContribution, recurringItem, task, user } from "@/db/schema";
 import { GOAL_STATUSES, monthlyAmount } from "@/lib/calculations";
 import type { ExportRange } from "@/lib/export-period";
 import { authorize } from "@/lib/policy";
@@ -45,7 +45,7 @@ export async function loadExportData(ctx: ServiceContext, range: ExportRange): P
   if (expenseCount > EXPORT_MAX_EXPENSES) return conflict("errors.tooManyRows", { max: EXPORT_MAX_EXPENSES });
 
   // A read with no side effects: the queries can run side by side.
-  const [expenses, categories, recurring, tasks, goals, contributions, assets] = await Promise.all([
+  const [expenses, categories, recurring, tasks, goals, contributions, bankAccounts] = await Promise.all([
     db
       .select({
         id: expense.id,
@@ -149,10 +149,19 @@ export async function loadExportData(ctx: ServiceContext, range: ExportRange): P
       .orderBy(asc(goalContribution.contributedOn), asc(goalContribution.createdAt)),
 
     db
-      .select({ id: asset.id, name: asset.name, kind: asset.kind, value: asset.value })
-      .from(asset)
-      .where(eq(asset.householdId, householdId))
-      .orderBy(asc(asset.kind), asc(asset.name)),
+      .select({
+        id: bankAccount.id,
+        bankName: bankConnection.bankName,
+        name: bankAccount.name,
+        maskedIban: bankAccount.maskedIban,
+        currency: bankAccount.currency,
+        balance: bankAccount.balance,
+        balanceAt: bankAccount.balanceAt,
+      })
+      .from(bankAccount)
+      .innerJoin(bankConnection, eq(bankConnection.id, bankAccount.connectionId))
+      .where(eq(bankAccount.householdId, householdId))
+      .orderBy(asc(bankConnection.bankName), asc(bankAccount.name)),
   ]);
 
   return ok({
@@ -167,7 +176,7 @@ export async function loadExportData(ctx: ServiceContext, range: ExportRange): P
     tasks,
     goals: goals.map(row => ({ ...row, saved: Math.round(row.saved * 100) / 100 })),
     contributions,
-    assets,
+    bankAccounts,
   });
 }
 
@@ -230,5 +239,14 @@ export type ExportData = {
     userName: string | null;
     note: string | null;
   }[];
-  assets: { id: string; name: string; kind: string; value: number }[];
+  /** The connected bank accounts, with the balance at their last sync (null before the first one). */
+  bankAccounts: {
+    id: string;
+    bankName: string;
+    name: string;
+    maskedIban: string | null;
+    currency: string;
+    balance: number | null;
+    balanceAt: Date | null;
+  }[];
 };

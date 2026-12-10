@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import DeleteExpenseButton from "@/components/Transactions/DeleteExpenseButton";
+import EditExpenseButton, { type EditableExpense, type EditOptions } from "@/components/Transactions/EditExpenseButton";
 import { useTranslations } from "@/i18n/client";
 import { expenseName } from "@/lib/format";
 import { sortHref, transactionsHref, type TransactionFilters, type TransactionSort } from "@/lib/transaction-filters";
 
 /** An expense row as the Transactions page passes it, with its date and amount formatted. */
-export type TransactionRow = {
-  id: string;
+export type TransactionRow = Omit<EditableExpense, "title"> & {
   title: string;
   categoryName: string;
   paidByName: string | null;
@@ -16,6 +16,8 @@ export type TransactionRow = {
   amountLabel: string;
   /** Whether the current user may delete this one (the "expense.delete" policy rule). */
   canDelete: boolean;
+  /** Whether the current user may change this one (the "expense.update" policy rule). */
+  canUpdate: boolean;
 };
 
 /** key: what the column sorts by (null: not sortable). labelKey: under "table" in the transactions messages. */
@@ -87,11 +89,13 @@ type TransactionsTableProps = {
   filters: TransactionFilters;
   pageCount: number;
   canEdit: boolean;
-  /** Explain under the table which entries an editor may delete (owners may delete any). */
+  /** Explain under the table which entries an editor may change or delete (owners may change any). */
   showDeleteRules: boolean;
+  /** The choices in the Edit dialog. */
+  editOptions: EditOptions;
 };
 
-export default function TransactionsTable({ rows, filters, pageCount, canEdit, showDeleteRules }: TransactionsTableProps) {
+export default function TransactionsTable({ rows, filters, pageCount, canEdit, showDeleteRules, editOptions }: TransactionsTableProps) {
   const t = useTranslations("transactions");
   if (!rows.length) {
     return <p className="rounded-xl border border-white/5 bg-white/5 px-4 py-6 text-center text-sm text-slate-400">{t("table.empty")}</p>;
@@ -123,8 +127,13 @@ export default function TransactionsTable({ rows, filters, pageCount, canEdit, s
                 <td className="px-3 py-2.5 text-right font-semibold whitespace-nowrap text-rose-200">{row.amountLabel}</td>
                 {canEdit ? (
                   <td className="px-3 py-2.5 text-right">
-                    {row.canDelete ? (
-                      <DeleteExpenseButton id={row.id} title={expenseName(row.title, row.categoryName)} />
+                    {row.canUpdate || row.canDelete ? (
+                      <div className="flex items-start justify-end gap-2">
+                        {row.canUpdate ? (
+                          <EditExpenseButton expense={row} label={expenseName(row.title, row.categoryName)} options={editOptions} />
+                        ) : null}
+                        {row.canDelete ? <DeleteExpenseButton id={row.id} title={expenseName(row.title, row.categoryName)} /> : null}
+                      </div>
                     ) : (
                       <span className="text-xs text-slate-500">{t("table.locked")}</span>
                     )}

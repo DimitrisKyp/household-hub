@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { acceptNextDialog, authFile, expect, test } from "./fixtures.ts";
+import { confirmDialog, authFile, expect, test } from "./fixtures.ts";
 import { resetHousehold, sql } from "./helpers/db.ts";
 
 // Category rows, inside the "Categories and monthly limits" panel (bill rows list category names too).
@@ -66,37 +66,6 @@ test("owner adds income on Finances and bills on Spending, and sees the monthly 
   await expect(main).toContainText("€1,772.17");
 });
 
-test("owner adds what the household owns, updates a value, and sees the net worth", async ({ page }) => {
-  await page.goto("/budget");
-  const assets = page.getByRole("heading", { name: "What you own", exact: true }).locator("xpath=ancestor::section[1]");
-  await expect(assets).toContainText("Nothing added yet.");
-
-  await page.locator("form:has(#asset-name)").getByRole("button", { name: "Add" }).click();
-  await expect(page.getByText("Name it, e.g. Savings account.")).toBeVisible();
-  await expect(page.getByText("Enter its value")).toBeVisible();
-
-  await page.fill("#asset-name", "Savings account");
-  await page.fill("#asset-value", "12500");
-  await page.locator("form:has(#asset-name)").getByRole("button", { name: "Add" }).click();
-  await expect(page.getByText("Savings account added.")).toBeVisible();
-  await page.fill("#asset-name", "Bitcoin");
-  await page.selectOption("#asset-kind", "crypto");
-  await page.fill("#asset-value", "1250,50");
-  await page.locator("form:has(#asset-name)").getByRole("button", { name: "Add" }).click();
-  await expect(page.getByText("Bitcoin added.")).toBeVisible();
-  await expect(assets).toContainText("Net worth€13,750.50");
-  await expect(assets.locator("li", { hasText: "Bitcoin" })).toContainText("Crypto");
-
-  await page.getByLabel("Value of Savings account").fill("13000");
-  await assets.locator("li", { hasText: "Savings account" }).getByRole("button", { name: "Save" }).click();
-  await expect(assets).toContainText("Net worth€14,250.50");
-
-  acceptNextDialog(page);
-  await page.getByRole("button", { name: "Delete Bitcoin" }).click();
-  await expect(assets).toContainText("Net worth€13,000");
-  await expect(assets.locator("li", { hasText: "Bitcoin" })).toHaveCount(0);
-});
-
 test("owner manages categories and limits on their own page", async ({ page }) => {
   await page.goto("/categories");
 
@@ -142,11 +111,11 @@ test("owner moves a bill to another category", async ({ page }) => {
 
 test("owner removes a bill", async ({ page }) => {
   await page.goto("/categories");
-  acceptNextDialog(page);
   await page
     .locator("li", { hasText: "Car insurance" })
     .getByRole("button", { name: /Remove/ })
     .click();
+  await confirmDialog(page);
   await expect(page.getByText("Car insurance", { exact: true })).toHaveCount(0);
   await expect(page.locator("main")).toContainText("€850");
 });
@@ -157,7 +126,8 @@ test.describe("viewer", () => {
   test("sees the budget but can't change it", async ({ page }) => {
     await page.goto("/budget");
     await expect(page.locator("main")).toContainText("Main salary");
-    await expect(page.locator("main")).toContainText("Net worth");
+    await expect(page.getByRole("heading", { name: "Balances" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What you own" })).toHaveCount(0);
     await expect(page.locator("main form")).toHaveCount(0);
     await page.goto("/categories");
     await expect(page.locator("main")).toContainText("Rent");
@@ -173,18 +143,18 @@ test("owner deletes an unused category, but not one with expenses", async ({ pag
   ]);
   await page.goto("/categories");
 
-  acceptNextDialog(page);
   await categoryRow(page, "Groceries").getByRole("button", { name: "Delete Groceries" }).click();
+  await confirmDialog(page);
   await expect(page.getByText("Groceries has expenses logged under it, so it can't be deleted.")).toBeVisible();
 
-  acceptNextDialog(page);
   await categoryRow(page, "Transport").getByRole("button", { name: "Delete Transport" }).click();
+  await confirmDialog(page);
   await expect(page.getByRole("button", { name: "Delete Transport" })).toHaveCount(0);
 
   // Archived categories can be deleted too.
   await categoryRow(page, "Housing").getByRole("button", { name: "Archive" }).click();
   await page.getByText("Archived categories (1)").click();
-  acceptNextDialog(page);
   await page.locator("details li", { hasText: "Housing" }).getByRole("button", { name: "Delete Housing" }).click();
+  await confirmDialog(page);
   await expect(page.getByText("Archived categories")).toHaveCount(0);
 });

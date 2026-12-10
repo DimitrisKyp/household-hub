@@ -84,7 +84,10 @@ npm run db:start     # start the database (needed after every computer restart)
 npm run dev          # start the website
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [https://localhost:3000](https://localhost:3000). The site runs on HTTPS (banks only send people back to a secure
+address). The first `npm run dev` creates a certificate for localhost in `certificates/` (not committed)
+and asks Windows to trust it; accept the prompt. If creating it fails behind antivirus (Kaspersky), run
+`$env:NODE_USE_SYSTEM_CA = "1"` in that terminal first.
 
 The first time, choose **Create an account**. Signing up creates your household and makes you
 its **owner**. Every page except sign-in and sign-up requires you to be signed in.
@@ -113,7 +116,7 @@ the chosen number of days before), then one email per person with what they got.
 once, so running the job again, or a day late, is harmless.
 
 To run it locally, set `CRON_SECRET` in `.env.local` and call it with the secret:
-`curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/reminders`. Without
+`curl -H "Authorization: Bearer $CRON_SECRET" https://localhost:3000/api/cron/reminders`. Without
 `SMTP_URL` the emails are printed in the `npm run dev` terminal.
 
 ## Email
@@ -134,7 +137,7 @@ To run it locally, set `CRON_SECRET` in `.env.local` and call it with the secret
   `SMTP_URL=smtps://resend:<API key>@smtp.resend.com:2465`.
 
 `.env.local` also holds `BETTER_AUTH_SECRET` (signs login sessions; keep it secret) and
-`BETTER_AUTH_URL` (the site's address, `http://localhost:3000`).
+`BETTER_AUTH_URL` (the site's address, `https://localhost:3000`).
 
 If the app shows `ECONNREFUSED ... 5433` errors, the database isn't running. Run
 `npm run db:start`.
@@ -153,8 +156,8 @@ If the app shows `ECONNREFUSED ... 5433` errors, the database isn't running. Run
    **Publish app** when everyone should (the `email`, `profile` and `openid` scopes need no review).
 3. **Clients → Create client** (or **Credentials → Create credentials → OAuth client ID**):
    type **Web application**, then:
-   - **Authorized JavaScript origins:** `http://localhost:3000`
-   - **Authorized redirect URIs:** `http://localhost:3000/api/auth/callback/google`
+   - **Authorized JavaScript origins:** `https://localhost:3000`
+   - **Authorized redirect URIs:** `https://localhost:3000/api/auth/callback/google`
 4. Copy the **Client ID** and **Client secret** into `.env.local` as `GOOGLE_CLIENT_ID` and
    `GOOGLE_CLIENT_SECRET`, and restart `npm run dev`.
 
@@ -274,6 +277,50 @@ up to 900 KB and 2,000 rows. Nothing is saved until you click Import. Owner and 
   import), `src/components/Transactions/StatementImport.tsx`. Tests: `tests/unit/statement-import.test.ts`
   and `e2e/statement-import.spec.ts`.
 
+## Connected banks
+
+**Finances** reads bank accounts directly, read-only, through [Enable Banking](https://enablebanking.com)
+(PSD2 account information): each account's balance, and the money going out of it, which waits in
+"From your bank" (Transactions → Import a bank statement, above the file import) to become expenses,
+with the same review as the statement import. It lists this month's first; "Show … from earlier
+months" adds the rest. Balances are on the dashboard too.
+
+- **The site:** set `BANK_CREDENTIALS_SECRET` (32+ random characters, `.env.example`). Without it,
+  Finances only points to the statement import.
+- **Each household's own application** (optional, owner): restricted mode at Enable Banking only reads
+  the accounts linked to that application, so every household brings its own. On Finances, **Connect a
+  bank → Set up bank connections** shows the steps: sign up at enablebanking.com, register a
+  **production** application with the redirect URL `<BETTER_AUTH_URL>/api/bank/callback`
+  (`https://nestestia.com/api/bank/callback` on the live site, `https://localhost:3000/api/bank/callback`
+  locally), keep the `.pem` key the browser makes, "Activate by linking accounts" (log in at each bank
+  there; restricted mode is free), then enter the application id and the key. Saving asks Enable
+  Banking first (`GET /application`): the key must belong to the id, the application be active and
+  have this site's redirect URL. The key is stored encrypted (AES-256-GCM, `src/lib/secret-box.ts`,
+  table `bank_credential`) and never sent back to the browser. **Change** to another application ends
+  the old connections (reconnect keeps the accounts' history); **Remove** disconnects every bank.
+- **Connecting:** the owner picks the bank on Finances, logs in at the bank and chooses the
+  accounts; the bank sends them back to `/api/bank/callback`. A random `state`, kept in a short-lived
+  cookie, makes sure the answer is for this browser. The consent lasts up to 180 days (the bank may
+  allow less); from two weeks before it ends Finances and the dashboard ask to **Reconnect**, which
+  moves the accounts to the new consent and keeps their history. **Remove** ends the consent at the bank;
+  imported expenses stay.
+- **Syncing:** every morning (`/api/cron/bank-sync`, 04:00 UTC, with `CRON_SECRET`) and with **Sync now**
+  (owner and editors, at most once a minute). Each sync reads the balances and the booked transactions
+  from a week before the last sync (the 1st of last month the first time). Banks allow about 4 reads a
+  day without the person present; Sync now counts as the person present.
+- **Who:** the owner connects, reconnects and removes banks; owner and editors sync and import; viewers
+  see the balances.
+- **No duplicates:** each bank transaction has a fingerprint (the bank's entry reference with the account,
+  or else its date, amount and description), kept in `bank_transaction` and, once imported, in
+  `expense.import_key`. A payment typed in by hand or imported from a statement with the same day and
+  amount is shown as "Check".
+- **How it works:** `src/lib/enable-banking.ts` (the API, each call signed with the household's key in an
+  RS256 JWT), `src/lib/bank-sync.ts`
+  (reading transactions and balances, consent dates), `src/lib/services/bank.ts`, `src/app/api/bank/`,
+  `src/components/Bank/`, `src/app/(app)/budget/page.tsx`. Tests: `tests/unit/bank-sync.test.ts`,
+  `tests/unit/secret-box.test.ts` and `e2e/bank.spec.ts`, against a
+  stand-in for the API (`e2e/bank-stub.mts`).
+
 ## Profile photos
 
 **Account → Profile → Choose a photo** takes any picture the browser can open. The browser crops it to
@@ -283,6 +330,18 @@ SVG (`src/lib/services/avatars.ts`). Photos are stored in the database (table `u
 file store. `/api/avatar/<user id>?v=<version>` serves a photo to its owner and the members of their
 household only, and is cached by the browser until the photo changes. Without an uploaded photo, the
 top bar shows the Google profile picture, or the person's initials.
+
+## Privacy policy and terms
+
+`/privacy` and `/terms` are public pages (no sign-in), linked under the sign-in and sign-up pages, in
+the sign-up form and at the bottom of the Account page; there is no menu item. The texts are in
+`src/components/Legal/PrivacyPolicy.tsx` and `TermsOfUse.tsx`, in English and Greek side by side; the
+operator's name and contact email and the "Last updated" date are in `LegalDocument.tsx`.
+
+- **Keep them true to the code:** a new kind of data stored, a new outside service (email, AI, banks,
+  hosting), or a new cookie means updating both languages and `LEGAL_UPDATED`.
+- **Deleting an account** has no button yet: people ask by email, and the policy promises it within
+  30 days.
 
 ## Database commands
 

@@ -36,7 +36,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Notifications used to have their own page; they're now a pop-up behind the bell on the dashboard.
-    return [{ source: "/notifications", destination: "/", permanent: false }];
+    // The Bank page became part of Finances.
+    return [
+      { source: "/notifications", destination: "/", permanent: false },
+      { source: "/bank", destination: "/budget", permanent: false },
+    ];
   },
   async headers() {
     return [

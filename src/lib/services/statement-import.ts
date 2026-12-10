@@ -2,7 +2,7 @@
 // in the app, suggest categories) and import (the rows the person kept, with their categories).
 // Only money going out becomes an expense: the app tracks spending; income is on the Finances page.
 import "server-only";
-import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db";
@@ -134,32 +134,48 @@ export async function previewStatement(
   if (!mapping) return conflict("import.errors.noColumns");
 
   const statement = readStatement(table, mapping);
-  const out = statement.transactions.filter(item => item.direction === "out").sort((a, b) => a.date.localeCompare(b.date));
+  const out = statement.transactions.filter(item => item.direction === "out");
   const base = { columns: statement.columns, mapping, moneyIn: statement.transactions.length - out.length, skipped: statement.skipped };
+  return ok({ ...base, ...(await reviewRows(ctx, out)) });
+}
+
+/** Money going out, from a statement or a connected bank (lib/services/bank.ts), ready for review. */
+export type ReviewItem = Pick<StatementTransaction, "key" | "date" | "description" | "amount">;
+
+/**
+ * What importing `items` would do: each one's status (new, imported before, a possible duplicate of
+ * an expense typed in by hand, in a closed month) and suggested category, oldest first.
+ * `matchImported`: also take expenses imported from somewhere else (a statement, when the items come
+ * from a bank) as possible duplicates, since their keys differ.
+ */
+export async function reviewRows(
+  ctx: ServiceContext,
+  items: ReviewItem[],
+  { matchImported = false } = {},
+): Promise<{ rows: PreviewRow[]; otherCategoryId: string }> {
+  const out = [...items].sort((a, b) => a.date.localeCompare(b.date));
   const other = await findOtherCategory(db, ctx.householdId);
   const otherCategoryId = other && !other.isArchived ? other.id : NEW_OTHER_CATEGORY;
-  if (!out.length) return ok({ ...base, otherCategoryId, rows: [] });
+  if (!out.length) return { otherCategoryId, rows: [] };
 
   const from = out[0].date;
   const to = out[out.length - 1].date;
+  const keys = out.map(item => item.key);
   const [imported, typedIn, usual] = await Promise.all([
     db
       .select({ key: expense.importKey })
       .from(expense)
-      .where(
-        and(
-          eq(expense.householdId, ctx.householdId),
-          inArray(
-            expense.importKey,
-            out.map(item => item.key),
-          ),
-        ),
-      ),
+      .where(and(eq(expense.householdId, ctx.householdId), inArray(expense.importKey, keys))),
     db
       .select({ spentOn: expense.spentOn, amount: expense.amount, title: expense.title })
       .from(expense)
       .where(
-        and(eq(expense.householdId, ctx.householdId), isNull(expense.importKey), gte(expense.spentOn, from), lte(expense.spentOn, to)),
+        and(
+          eq(expense.householdId, ctx.householdId),
+          matchImported ? or(isNull(expense.importKey), notInArray(expense.importKey, keys)) : isNull(expense.importKey),
+          gte(expense.spentOn, from),
+          lte(expense.spentOn, to),
+        ),
       ),
     // Every description the household has used, per category; compared below without case or
     // accents (PostgreSQL's lower() keeps accents, so it can't do this in SQL).
@@ -172,7 +188,7 @@ export async function previewStatement(
   ]);
 
   const importedKeys = new Set(imported.map(row => row.key));
-  // Each expense typed in by hand matches one statement row at most.
+  // Each expense typed in by hand matches one row at most.
   const typedInBySlot = new Map<string, string[]>();
   for (const row of typedIn) {
     const slot = `${row.spentOn}|${cents(row.amount)}`;
@@ -199,7 +215,7 @@ export async function previewStatement(
     if (match) return { ...item, title, status: "possibleDuplicate", match: match === NO_EXPENSE_TITLE ? "" : match, categoryId };
     return { ...item, title, status: "new", match: null, categoryId };
   });
-  return ok({ ...base, otherCategoryId, rows });
+  return { otherCategoryId, rows };
 }
 
 const importSchema = z.object({

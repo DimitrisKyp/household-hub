@@ -1,4 +1,4 @@
-import { acceptNextDialog, authFile, expect, test } from "./fixtures.ts";
+import { confirmDialog, authFile, expect, test } from "./fixtures.ts";
 import { dayOf, monthStart, today } from "./helpers/dates.ts";
 import { resetHousehold, sql } from "./helpers/db.ts";
 
@@ -75,8 +75,8 @@ test("breakdown drawer shows categories against limits and deletes expenses", as
   await expect(drawer).toContainText("€0 / €380");
   await expect(drawer).not.toContainText("Old groceries");
 
-  acceptNextDialog(page);
   await drawer.getByRole("button", { name: "Delete Big shop" }).click();
+  await confirmDialog(page);
   await expect(drawer.getByText("Transactions (2)")).toBeVisible();
 
   await page.keyboard.press("Escape");

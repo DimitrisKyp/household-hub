@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { acceptNextDialog, authFile, expect, test } from "./fixtures.ts";
+import { confirmDialog, authFile, expect, test } from "./fixtures.ts";
 import { dateMonthsAhead, formatDay } from "./helpers/dates.ts";
 import { resetHousehold } from "./helpers/db.ts";
 
@@ -84,8 +84,8 @@ test("owner pauses, resumes and deletes goals", async ({ page }) => {
   await fund.getByRole("button", { name: "Resume" }).click();
   await expect(fund.locator('input[name="amount"]')).toBeVisible();
 
-  acceptNextDialog(page);
   await card(page, "New laptop").getByRole("button", { name: "Delete" }).click();
+  await confirmDialog(page);
   await expect(page.getByText("Completed (1)")).toHaveCount(0);
   await expect(page.locator("article")).toHaveCount(1);
 });

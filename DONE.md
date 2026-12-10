@@ -4,6 +4,10 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ## Live site
 
+- [x] Migration `0015_bank_credentials` is applied to the production database (each household's
+      own Enable Banking application, key encrypted). (1eda515)
+- [x] Migrations `0013_bank_connections` and `0014_drop_assets` are applied to the production
+      database (bank tables created; the `asset` table and its 2 rows dropped, without a backup). (5a2d77d)
 - [x] Migration `0012_user_avatar` is applied to the production database (profile photos).
 - [x] Migration `0011_expense_import_key` is applied to the production database
       (`expense.import_key`, for the statement import).
@@ -90,6 +94,20 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
       24-hour undo window), only a goal's owner withdraws from it (`e2e/permissions.spec.ts`). (ad638ef)
 
 ## Features
+
+- [x] **Edit expenses:** "Edit" on a Transactions row changes a saved expense's description,
+      amount, date, category or payer, under the same rule as Delete. (0f61433)
+- [x] **Privacy policy and terms:** `/privacy` and `/terms` in English and Greek, public, linked
+      under the sign-in pages, in the sign-up form and on the Account page. (4e5e241)
+- [x] **Finances = income + bank:** "What you own" (assets, net worth) is gone, replaced by the
+      connected banks' balances; the Bank page moved into Finances (`/bank` redirects there). The
+      Excel export has a "Bank accounts" sheet instead of "Assets". Migration 0014 drops the `asset`
+      table. (5a2d77d)
+
+- [x] **Live bank connection (code):** a Bank page that connects Greek banks through Enable Banking
+      (read-only PSD2, the owner logs in at the bank), shows each account's balance (also on the
+      dashboard), syncs daily and with "Sync now", asks to reconnect two weeks before the consent ends,
+      and lists money going out for review like the statement import (import or dismiss). Migration 0013. README, "Connected banks". (5a2d77d)
 
 - [x] **Profile photos:** upload a photo on the Account page (cropped and resized in the browser,
       JPEG/PNG/WebP up to 200 KB checked by its bytes, stored in `user_avatar`, served only to the

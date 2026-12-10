@@ -1,7 +1,7 @@
 {
   "form": {
     "title": "Download a report",
-    "subtitle": "Everything in one Excel file: a summary, expenses, categories, recurring income and bills, reminders, goals and assets.",
+    "subtitle": "Everything in one Excel file: a summary, expenses, categories, recurring income and bills, reminders, goals and bank balances.",
     "period": "Period",
     "periods": {
       "thisMonth": "This month",
@@ -14,7 +14,7 @@
     "from": "From",
     "to": "To",
     "rangeHint": "Leave a date empty to start at the beginning or run up to today.",
-    "periodNote": "The period applies to expenses, goal contributions and reminders (by due date). Categories, recurring items, goals and assets are shown as they are now.",
+    "periodNote": "The period applies to expenses, goal contributions and reminders (by due date). Categories, recurring items, goals and bank balances are shown as they are now.",
     "download": "Download Excel"
   },
   "errors": {
@@ -30,7 +30,7 @@
     "reminders": "Reminders",
     "goals": "Goals",
     "contributions": "Goal contributions",
-    "assets": "Assets"
+    "bankAccounts": "Bank accounts"
   },
   "summary": {
     "title": "{household}: report",
@@ -47,9 +47,9 @@
     "monthlyIncome": "Recurring income per month",
     "monthlyBills": "Recurring bills per month",
     "contributed": "Put towards goals",
-    "netWorth": "Net worth (assets)",
     "byCategory": "Spending by category",
-    "total": "Total"
+    "total": "Total",
+    "bankBalance": "Bank balance"
   },
   "columns": {
     "id": "ID",
@@ -89,7 +89,12 @@
     "note": "Note",
     "goal": "Goal",
     "by": "By",
-    "value": "Value"
+    "bank": "Bank",
+    "account": "Account",
+    "iban": "IBAN",
+    "currency": "Currency",
+    "balance": "Balance",
+    "updated": "Updated"
   },
   "values": {
     "yes": "Yes",

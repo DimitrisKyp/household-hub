@@ -3,17 +3,11 @@
 import { goalProjection } from "@/lib/forecast";
 import { formatDay, formatMoney, formatMonth } from "@/lib/format";
 import { goalsTranslator } from "@/lib/goal-messages";
-import type { AssetKind, Frequency, GoalStatus, RecurringType } from "@/db/schema";
+import type { Frequency, GoalStatus, RecurringType } from "@/db/schema";
 import type { Translator } from "@/i18n/translate";
 import type { GoalPace, GoalProjection } from "@/lib/forecast";
 
 export const FREQUENCIES: Frequency[] = ["weekly", "monthly", "yearly"];
-
-/** What an asset can be (the asset_kind enum). */
-export const ASSET_KINDS: AssetKind[] = ["bank", "crypto", "stocks", "real_estate", "other"];
-
-/** Net worth: the sum of what the household owns, to the cent. */
-export const netWorth = (assets: { value: number }[]) => Math.round(assets.reduce((sum, item) => sum + item.value * 100, 0)) / 100;
 
 // How many times per month something with this frequency happens, on average.
 const PER_MONTH: Record<Frequency, number> = { weekly: 52 / 12, monthly: 1, yearly: 1 / 12 };

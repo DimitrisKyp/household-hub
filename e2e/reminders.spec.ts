@@ -1,4 +1,4 @@
-import { acceptNextDialog, authFile, expect, test } from "./fixtures.ts";
+import { confirmDialog, authFile, expect, test } from "./fixtures.ts";
 import type { APIRequestContext } from "@playwright/test";
 import { E2E_CRON_SECRET } from "./env.mts";
 import { formatDay, today } from "./helpers/dates.ts";
@@ -60,8 +60,8 @@ test("owner adds tasks, finishes one and puts it back", async ({ page }) => {
   await page.getByRole("button", { name: "Put Fix the shelf back on the list" }).click();
   await expect(tasks).toContainText("Fix the shelf");
 
-  acceptNextDialog(page);
   await page.getByRole("button", { name: "Delete Fix the shelf" }).click();
+  await confirmDialog(page);
   await expect(tasks).not.toContainText("Fix the shelf");
 });
 

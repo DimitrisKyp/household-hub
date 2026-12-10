@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Panel from "@/components/Panel";
+import { BankReviewPanel } from "@/components/Bank/BankPanels";
 import StatementImport from "@/components/Transactions/StatementImport";
 import { buttonClasses } from "@/components/ui/Button";
 import Messages from "@/i18n/MessagesProvider";
 import { getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
 import { can } from "@/lib/policy";
+import { bankConnectionsEnabled, bankOverview, bankReview } from "@/lib/services/bank";
 import { listCategories } from "@/lib/services/categories";
 import { listMembers } from "@/lib/services/members";
 import { MAX_STATEMENT_BYTES } from "@/lib/statement-file";
@@ -16,14 +18,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: common("pageTitle", { page: t("import.metaTitle") }) };
 }
 
-export default async function ImportStatementPage() {
+// Importing expenses: from a connected bank ("From your bank", this month's first; ?bank=all for the
+// earlier ones too), or from a statement file.
+export default async function ImportStatementPage({ searchParams }: PageProps<"/transactions/import">) {
   const ctx = await requireHousehold();
-  const t = await getTranslations("transactions");
+  const [t, bankT, query] = await Promise.all([getTranslations("transactions"), getTranslations("bank"), searchParams]);
   const canImport = can(ctx.subject, "expense.create");
-  const [categories, members] = canImport ? await Promise.all([listCategories(ctx), listMembers(ctx)]) : [[], []];
+  const earlierShown = query.bank === "all";
+  const [categories, members, connections] = canImport
+    ? await Promise.all([listCategories(ctx), listMembers(ctx), bankConnectionsEnabled() ? bankOverview(ctx) : []])
+    : [[], [], []];
+  // Only once a bank is connected: before that, its place is on Finances.
+  const review = connections.length ? await bankReview(ctx, { earlierToo: earlierShown }) : null;
 
   return (
-    <Messages namespaces={["transactions"]}>
+    <Messages namespaces={["transactions", "bank"]}>
       <div className="h-full overflow-y-auto px-3 pt-3 pb-20 text-white md:px-6">
         <main className="mx-auto flex w-full flex-col gap-4">
           <section className="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-2xl shadow-black/20 md:p-5">
@@ -38,6 +47,18 @@ export default async function ImportStatementPage() {
               </Link>
             </div>
           </section>
+
+          {review ? (
+            <BankReviewPanel
+              t={bankT}
+              review={review}
+              earlierShown={earlierShown}
+              categories={categories.map(({ id, name }) => ({ id, name }))}
+              members={members.map(({ userId, name }) => ({ id: userId, name }))}
+              currentUserId={ctx.user.id}
+              currency={ctx.currency}
+            />
+          ) : null}
 
           <Panel title={t("import.panelTitle")} subtitle={t("import.panelSubtitle")}>
             {canImport ? (

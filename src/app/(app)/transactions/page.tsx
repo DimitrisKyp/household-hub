@@ -7,7 +7,7 @@ import Messages from "@/i18n/MessagesProvider";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { requireHousehold } from "@/lib/dal";
 import { formatDay, formatMoney, todayIn } from "@/lib/format";
-import { can } from "@/lib/policy";
+import { can, firstExpenseDay } from "@/lib/policy";
 import { listCategories } from "@/lib/services/categories";
 import { searchExpenses, TRANSACTIONS_PAGE_SIZE } from "@/lib/services/expenses";
 import { listMembers } from "@/lib/services/members";
@@ -39,12 +39,19 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
   const rows = result.rows.map(row => ({
     id: row.id,
     title: row.title,
+    amount: String(row.amount),
+    spentOn: row.spentOn,
+    categoryId: row.categoryId,
     categoryName: row.categoryName,
+    paidByUserId: row.paidByUserId,
     paidByName: row.paidByName,
     dayLabel: day(row.spentOn),
     amountLabel: formatMoney(row.amount, currency, locale),
     canDelete: row.canDelete,
+    canUpdate: row.canUpdate,
   }));
+  // The Edit dialog's earliest date (null: no limit).
+  const firstDay = firstExpenseDay(ctx.subject, today);
 
   let rangeLabel = t("range.all");
   if (filters.from && filters.to) rangeLabel = t("range.between", { from: day(filters.from), to: day(filters.to) });
@@ -97,6 +104,12 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
               pageCount={pageCount}
               canEdit={canEdit}
               showDeleteRules={ctx.subject.role === "editor"}
+              editOptions={{
+                categories: categories.map(({ id, name, isArchived }) => ({ id, name, isArchived })),
+                members: members.map(({ userId, name }) => ({ userId, name })),
+                today,
+                firstDay,
+              }}
             />
           </Panel>
         </main>

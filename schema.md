@@ -45,6 +45,9 @@ PostgreSQL 17, managed with [Drizzle ORM](https://orm.drizzle.team).
 | `goal`              | Savings goal with target amount and optional target date                          |
 | `goal_contribution` | Money added to (or withdrawn from) a goal; progress is calculated from these      |
 | `notification`      | In-app messages: budget alerts, goal reminders, invite updates                    |
+| `bank_connection`   | A consent at one bank (Enable Banking session), until `valid_until`               |
+| `bank_account`      | An account at a connected bank, with its balance at the last sync                 |
+| `bank_transaction`  | Money gone out of a connected account, waiting on Finances until handled          |
 
 ## Rules enforced by the database
 
@@ -73,6 +76,8 @@ every read or write:
 | Add / edit expenses, recurring items, goals |   ✓   |   ✓    |        |
 | Manage categories and budget limits         |   ✓   |   ✓    |        |
 | Invite / remove members, change roles       |   ✓   |        |        |
+| Connect / reconnect / remove a bank         |   ✓   |        |        |
+| Sync banks, import bank transactions        |   ✓   |   ✓    |        |
 | Edit household settings, delete household   |   ✓   |        |        |
 
 ## Design notes

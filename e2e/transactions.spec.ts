@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { acceptNextDialog, authFile, expect, test } from "./fixtures.ts";
+import { confirmDialog, authFile, expect, test } from "./fixtures.ts";
 import { dayOf, formatDay, monthStart, parts, today } from "./helpers/dates.ts";
 import { resetHousehold, sql } from "./helpers/db.ts";
 
@@ -115,8 +115,8 @@ test("ignores invalid filter values in the address", async ({ page }) => {
 
 test("owner deletes an expense from the table", async ({ page }) => {
   await page.goto("/transactions?from=&to=&q=Plain");
-  acceptNextDialog(page);
   await page.getByRole("button", { name: "Delete Plain 50 euro" }).click();
+  await confirmDialog(page);
   await expect(page.getByText("No transactions match these filters.")).toBeVisible();
 });
 

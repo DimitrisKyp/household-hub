@@ -47,9 +47,14 @@ export type PolicyResources = {
   "expense.createOn": InHousehold & { spentOn: string };
   /** Deleting one expense: who added it, when, and the day it's dated. */
   "expense.delete": InHousehold & { createdByUserId: string | null; createdAt: Date; spentOn: string };
+  /** Changing one saved expense: the same attributes. The new date is checked with "expense.createOn". */
+  "expense.update": InHousehold & { createdByUserId: string | null; createdAt: Date; spentOn: string };
   "category.manage": InHousehold;
   "recurring.manage": InHousehold;
-  "asset.manage": InHousehold;
+  /** Connecting a bank, reconnecting it when its consent runs out, removing it. */
+  "bank.manage": InHousehold;
+  /** Asking the connected banks for the latest balances and transactions ("Sync now"). */
+  "bank.sync": InHousehold;
   "goal.manage": InHousehold;
   /** Taking money out of a goal: `ownerUserId` is whose goal it is (null = nobody's). */
   "goal.withdraw": InHousehold & { ownerUserId: string | null };
@@ -100,6 +105,20 @@ export function firstOpenDay(today: string) {
 /** How long anyone who can edit may delete an expense someone else added: time to fix a mistake. */
 export const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+/** Deleting and changing a saved expense follow the same rule. */
+function mayChangeExpense(
+  subject: Subject,
+  item: InHousehold & { createdByUserId: string | null; createdAt: Date; spentOn: string },
+  env: Environment,
+) {
+  return (
+    isOwner(subject) ||
+    (isEditor(subject) &&
+      isMonthOpen(item.spentOn, env.today) &&
+      (item.createdByUserId === subject.userId || env.now.getTime() - item.createdAt.getTime() < UNDO_WINDOW_MS))
+  );
+}
+
 // ── The rules ────────────────────────────────────────────────────────────────
 // The mapped type makes TypeScript check that every action has a rule, with the right resource type.
 
@@ -118,16 +137,17 @@ const RULES: { [A in Action]: Rule<A> } = {
   "expense.create": isEditor,
   // The owner can still correct a closed month; editors only change open ones.
   "expense.createOn": (subject, item, env) => isOwner(subject) || (isEditor(subject) && isMonthOpen(item.spentOn, env.today)),
-  // Editors delete in open months only, and only what they added themselves, or anyone's entry
-  // in its first 24 hours (to fix a mistake). The owner may delete anything.
-  "expense.delete": (subject, item, env) =>
-    isOwner(subject) ||
-    (isEditor(subject) &&
-      isMonthOpen(item.spentOn, env.today) &&
-      (item.createdByUserId === subject.userId || env.now.getTime() - item.createdAt.getTime() < UNDO_WINDOW_MS)),
+  // Editors delete or change in open months only, and only what they added themselves, or anyone's
+  // entry in its first 24 hours (to fix a mistake). The owner may delete or change anything.
+  "expense.delete": mayChangeExpense,
+  "expense.update": mayChangeExpense,
   "category.manage": isEditor,
   "recurring.manage": isEditor,
-  "asset.manage": isEditor,
+  // A bank connection reads someone's own accounts with their bank login, so the owner decides
+  // which ones. Everyone sees the balances ("household.read"); the transactions become expenses
+  // through "expense.create", like a statement import.
+  "bank.manage": isOwner,
+  "bank.sync": isEditor,
   "goal.manage": isEditor,
   // Anyone who edits may add to a goal; taking money out is for the goal's owner (or the household's).
   "goal.withdraw": (subject, item) => isOwner(subject) || (isEditor(subject) && item.ownerUserId === subject.userId),
@@ -179,4 +199,15 @@ export class ForbiddenError extends Error {
 /** can(), but throws ForbiddenError instead of returning false. */
 export function authorize<A extends Action>(subject: Subject, action: A, ...resource: ResourceArg<A>): void {
   if (!can(subject, action, ...resource)) throw new ForbiddenError(action);
+}
+
+/**
+ * The earliest date this person may give an expense, for date pickers: null for no limit. Asks the
+ * policy rather than checking the role: if the day before the open months is allowed (it is for the
+ * owner), there's no limit.
+ */
+export function firstExpenseDay(subject: Subject, today: string) {
+  const openFrom = firstOpenDay(today);
+  const dayBeforeOpen = new Date(Date.parse(`${openFrom}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  return can(subject, "expense.createOn", { householdId: subject.householdId, spentOn: dayBeforeOpen }) ? null : openFrom;
 }

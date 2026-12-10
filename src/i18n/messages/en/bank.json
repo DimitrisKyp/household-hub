@@ -1,0 +1,104 @@
+{
+  "connected_one": "Connected: {count} account.",
+  "connected_other": "Connected: {count} accounts.",
+  "reconnect": "Reconnect",
+  "state": {
+    "ended": "Consent ended",
+    "endingSoon": "Reconnect by {date}"
+  },
+  "accounts": {
+    "title": "Balances",
+    "subtitle": "Updated every morning, or with Sync now.",
+    "synced": "Updated {time}",
+    "neverSynced": "Not updated yet",
+    "lastSyncFailed": "the last update failed",
+    "noBalance": "No balance yet",
+    "none": "No bank connected yet: connect one below.",
+    "toReview_one": "{count} bank transaction to review →",
+    "toReview_other": "{count} bank transactions to review →"
+  },
+  "sync": {
+    "button": "Sync now",
+    "done": "Up to date.",
+    "failed_one": "{count} bank couldn't be read. Try again later.",
+    "failed_other": "{count} banks couldn't be read. Try again later."
+  },
+  "remove": {
+    "button": "Remove",
+    "label": "Remove {bank}",
+    "confirm": "Remove {bank}? The app stops reading its accounts. Expenses already added stay."
+  },
+  "review": {
+    "title": "From your bank",
+    "subtitle": "Money gone out of the connected accounts. Choose what becomes an expense; dismiss transfers between your own accounts and anything else that isn't spending.",
+    "empty": "Nothing new to review.",
+    "backToList": "Back to the list",
+    "emptyThisMonth": "Nothing new this month.",
+    "showEarlier_one": "Show {count} from earlier months",
+    "showEarlier_other": "Show {count} from earlier months"
+  },
+  "connect": {
+    "title": "Connect a bank",
+    "subtitle": "You log in at your bank and choose which accounts to share. The app only reads them: it can't move money.",
+    "note": "Access lasts up to 180 days (the bank decides); then reconnect here. Only the accounts linked to your Enable Banking application can be read.",
+    "listFailed": "The list of banks couldn't be loaded. Try again later.",
+    "ownerOnly": "The household's owner can connect a bank."
+  },
+  "notConfigured": {
+    "body": "Bank connections aren't available on this site. You can still import a statement file from your e-banking.",
+    "import": "Import a bank statement"
+  },
+  "problems": {
+    "startFailed": "Couldn't start the connection to the bank. Try again later.",
+    "stateMismatch": "That bank answer didn't come from this browser, so it was ignored. Start again from this page.",
+    "cancelled": "The connection was cancelled at the bank.",
+    "noAccounts": "The bank didn't share any accounts.",
+    "finishFailed": "The bank connection couldn't be completed. Try again later."
+  },
+  "errors": {
+    "invalid": "Something went wrong. Reload the page and try again.",
+    "notConfigured": "Bank connections aren't set up on this site.",
+    "unknownBank": "That bank isn't on the list.",
+    "noAccounts": "The bank didn't share any accounts.",
+    "connectionGone": "That bank was already removed.",
+    "tooSoon": "Just synced: try again in a minute.",
+    "notSetUp": "Set up your Enable Banking application first."
+  },
+  "totalLabel": "Bank balance",
+  "setup": {
+    "intro": "To read your accounts, the app uses your own Enable Banking application: a free account there, with the bank accounts you choose linked to it. It's optional and takes about 10 minutes, once.",
+    "start": "Set up bank connections",
+    "stepsTitle": "How to set it up",
+    "step1": "Create a free account at enablebanking.com and open the Control Panel.",
+    "step2": "Applications → register a new application: choose Production, any name, and add this redirect URL:",
+    "step3": "Let the browser generate the key, and keep the .pem file it downloads.",
+    "step4": "Activate the application with “Activate by linking accounts”: log in to each bank whose accounts you want to see here. Only those accounts can be read (restricted mode, free).",
+    "step5": "Enter the application's id and the .pem key below.",
+    "appId": "Application id",
+    "appIdHint": "Control Panel → Applications.",
+    "privateKey": "Private key (.pem)",
+    "privateKeyHint": "Paste the file's contents, or choose the file.",
+    "chooseFile": "Choose the .pem file",
+    "copy": "Copy",
+    "copied": "Copied",
+    "save": "Save and check",
+    "saving": "Checking…",
+    "cancel": "Not now",
+    "saved": "Saved: {name}. Now choose your bank.",
+    "using": "Your Enable Banking application: {name}.",
+    "change": "Change",
+    "remove": "Remove",
+    "removeConfirm": "Remove your Enable Banking application? Every connected bank is disconnected and its balances removed. Expenses already added stay.",
+    "privacy": "The key is stored encrypted and used only to read the accounts you linked. You can remove it at any time.",
+    "errors": {
+      "appIdRequired": "Enter the application id.",
+      "appIdInvalid": "That doesn't look like an application id: copy it from the Control Panel.",
+      "keyRequired": "Paste the private key or choose the .pem file.",
+      "keyInvalid": "That isn't an RSA private key in .pem form. Use the file Enable Banking downloaded.",
+      "rejected": "Enable Banking didn't accept this id and key: check that the key belongs to this application.",
+      "unreachable": "Enable Banking couldn't be reached. Try again later.",
+      "inactive": "The application isn't active yet: link your accounts in the Control Panel (“Activate by linking accounts”), then save again.",
+      "redirectMissing": "Add {url} to the application's redirect URLs in the Control Panel, then save again."
+    }
+  }
+}

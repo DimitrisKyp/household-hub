@@ -4,6 +4,7 @@
 import elAccount from "./el/account.json";
 import elAssistant from "./el/assistant.json";
 import elAuth from "./el/auth.json";
+import elBank from "./el/bank.json";
 import elBudget from "./el/budget.json";
 import elCommon from "./el/common.json";
 import elDashboard from "./el/dashboard.json";
@@ -19,6 +20,7 @@ import elTransactions from "./el/transactions.json";
 import enAccount from "./en/account.json";
 import enAssistant from "./en/assistant.json";
 import enAuth from "./en/auth.json";
+import enBank from "./en/bank.json";
 import enBudget from "./en/budget.json";
 import enCommon from "./en/common.json";
 import enDashboard from "./en/dashboard.json";
@@ -39,6 +41,7 @@ export const MESSAGES = {
     account: enAccount,
     assistant: enAssistant,
     auth: enAuth,
+    bank: enBank,
     budget: enBudget,
     common: enCommon,
     dashboard: enDashboard,
@@ -56,6 +59,7 @@ export const MESSAGES = {
     account: elAccount,
     assistant: elAssistant,
     auth: elAuth,
+    bank: elBank,
     budget: elBudget,
     common: elCommon,
     dashboard: elDashboard,

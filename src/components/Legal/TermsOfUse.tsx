@@ -51,9 +51,10 @@ function TermsEn() {
       <Section title="4. Bank connections">
         <P>
           Connecting a bank is optional. It is read-only: the app can see balances and payments, but cannot make payments or change anything
-          at your bank. The connection is provided by Enable Banking under the EU Payment Services Directive (PSD2), and you give your
-          consent at your own bank, for up to 180 days. You can remove a bank in the app at any time. Banks decide which accounts they share
-          and how often they can be read, so balances and payments may be late or incomplete.
+          at your bank. The connection is provided by Enable Banking under the EU Payment Services Directive (PSD2), through your own Enable
+          Banking application, which you set up and keep in your own name there; you give your consent at your own bank, for up to 180 days.
+          You can remove a bank in the app at any time. Banks decide which accounts they share and how often they can be read, so balances
+          and payments may be late or incomplete.
         </P>
       </Section>
 
@@ -158,9 +159,10 @@ function TermsEl() {
         <P>
           Η σύνδεση τράπεζας είναι προαιρετική και μόνο για ανάγνωση: η εφαρμογή βλέπει υπόλοιπα και πληρωμές, αλλά δεν μπορεί να κάνει
           πληρωμές ούτε να αλλάξει τίποτα στην τράπεζά σας. Τη σύνδεση παρέχει η Enable Banking σύμφωνα με την Οδηγία για τις Υπηρεσίες
-          Πληρωμών (PSD2), και δίνετε τη συγκατάθεσή σας στην ίδια την τράπεζα, για έως 180 ημέρες. Μπορείτε να αφαιρέσετε μια τράπεζα από
-          την εφαρμογή οποτεδήποτε. Οι τράπεζες αποφασίζουν ποιους λογαριασμούς μοιράζονται και πόσο συχνά μπορούν να διαβαστούν, οπότε τα
-          υπόλοιπα και οι πληρωμές μπορεί να καθυστερούν ή να είναι ελλιπή.
+          Πληρωμών (PSD2), μέσω της δικής σας εφαρμογής Enable Banking, την οποία δημιουργείτε και διατηρείτε στο όνομά σας εκεί· δίνετε τη
+          συγκατάθεσή σας στην ίδια την τράπεζα, για έως 180 ημέρες. Μπορείτε να αφαιρέσετε μια τράπεζα από την εφαρμογή οποτεδήποτε. Οι
+          τράπεζες αποφασίζουν ποιους λογαριασμούς μοιράζονται και πόσο συχνά μπορούν να διαβαστούν, οπότε τα υπόλοιπα και οι πληρωμές
+          μπορεί να καθυστερούν ή να είναι ελλιπή.
         </P>
       </Section>
 

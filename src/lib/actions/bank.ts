@@ -4,10 +4,19 @@
 // ("bank" namespace, and "transactions" for the import, which is the statement import's).
 import { headers } from "next/headers";
 import { getTranslations } from "@/i18n/server";
+import { failureState } from "@/lib/action-state";
 import { requireHousehold } from "@/lib/dal";
 import { psuHeaders } from "@/lib/enable-banking";
 import { clientIp } from "@/lib/request";
-import { dismissBankTransactions, importBankTransactions, removeBankConnection, syncBanksNow } from "@/lib/services/bank";
+import { field, passwordField, type FormState } from "@/lib/forms";
+import {
+  dismissBankTransactions,
+  importBankTransactions,
+  removeBankConnection,
+  removeBankCredentials,
+  saveBankCredentials,
+  syncBanksNow,
+} from "@/lib/services/bank";
 import type { ServiceFailure } from "@/lib/services/core";
 import type { ImportState } from "@/lib/actions/statement-import";
 
@@ -43,4 +52,24 @@ export async function dismissBankAction(keys: string[]): Promise<{ dismissed?: n
   const ctx = await requireHousehold();
   const [result, t] = await Promise.all([dismissBankTransactions(ctx, keys), getTranslations("bank")]);
   return result.ok ? { dismissed: result.data.dismissed } : { error: messageOf(result, t, "errors.invalid") };
+}
+
+/** The set-up form's state. The key is never sent back to the browser, so only the id is refilled. */
+export type BankSetupState = FormState<{ appId?: string }>;
+
+export async function saveBankSetupAction(_previous: BankSetupState, formData: FormData): Promise<BankSetupState> {
+  const ctx = await requireHousehold();
+  const appId = field(formData, "appId");
+  const [result, t] = await Promise.all([
+    saveBankCredentials(ctx, { appId, privateKey: passwordField(formData, "privateKey") }),
+    getTranslations("bank"),
+  ]);
+  if (!result.ok) return failureState(t, result, { values: { appId } });
+  return { success: t("setup.saved", { name: result.data.appName }) };
+}
+
+export async function removeBankSetupAction(): Promise<{ error?: string }> {
+  const ctx = await requireHousehold();
+  const [result, t] = await Promise.all([removeBankCredentials(ctx), getTranslations("bank")]);
+  return result.ok ? {} : { error: messageOf(result, t, "errors.invalid") };
 }

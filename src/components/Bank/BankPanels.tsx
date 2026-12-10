@@ -2,6 +2,7 @@
 // waiting for review, and connecting a bank. Server Components; the buttons are client ones.
 import Link from "next/link";
 import BankReview from "@/components/Bank/BankReview";
+import BankSetup from "@/components/Bank/BankSetup";
 import ClearBankQuery from "@/components/Bank/ClearBankQuery";
 import RemoveBankButton from "@/components/Bank/RemoveBankButton";
 import Panel from "@/components/Panel";
@@ -61,13 +62,15 @@ export function BankNotices({ query, t }: { query: Record<string, string | strin
 type AccountsPanelProps = Display & {
   connections: BankConnectionView[];
   enabled: boolean;
+  /** Whether the household has set up its Enable Banking application (needed to reconnect). */
+  setUp: boolean;
   canManage: boolean;
   /** Rows waiting in "From your bank" (0 for those who can't import). */
   pending: number;
 };
 
 /** Each connected bank with its accounts' balances; reconnect and remove for the owner. */
-export function BankAccountsPanel({ connections, enabled, canManage, pending, ...display }: AccountsPanelProps) {
+export function BankAccountsPanel({ connections, enabled, setUp, canManage, pending, ...display }: AccountsPanelProps) {
   const { t, locale } = display;
   return (
     <Panel title={t("accounts.title")} subtitle={t("accounts.subtitle")}>
@@ -103,7 +106,7 @@ export function BankAccountsPanel({ connections, enabled, canManage, pending, ..
               </div>
               {canManage ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  {enabled && connection.state !== "active" ? (
+                  {enabled && setUp && connection.state !== "active" ? (
                     <a href={connectHref(connection.bankName)} className={buttonClasses({ size: "xs" })}>
                       {t("reconnect")}
                     </a>
@@ -173,8 +176,28 @@ export function BankReviewPanel({ t, review, earlierShown, ...props }: ReviewPan
   );
 }
 
-/** The banks the owner can connect (those not connected already, or whose consent ended). */
-export function ConnectBankPanel({ t, banks, failed }: { t: Translator; banks: string[]; failed: boolean }) {
+type ConnectPanelProps = {
+  t: Translator;
+  banks: string[];
+  failed: boolean;
+  /** The household's Enable Banking application's name, or null before it's set up. */
+  appName: string | null;
+  callbackUrl: string;
+};
+
+/**
+ * Connecting a bank (owner). Before the household has its Enable Banking application: the optional
+ * set-up (BankSetup). After: the banks not connected already (or whose consent ended), and the
+ * application's name with Change and Remove.
+ */
+export function ConnectBankPanel({ t, banks, failed, appName, callbackUrl }: ConnectPanelProps) {
+  if (!appName) {
+    return (
+      <Panel title={t("connect.title")} subtitle={t("connect.subtitle")}>
+        <BankSetup callbackUrl={callbackUrl} appName={null} />
+      </Panel>
+    );
+  }
   return (
     <Panel title={t("connect.title")} subtitle={t("connect.subtitle")}>
       {failed ? (
@@ -193,6 +216,9 @@ export function ConnectBankPanel({ t, banks, failed }: { t: Translator; banks: s
         </ul>
       )}
       <p className="mt-3 text-xs leading-5 text-slate-400">{t("connect.note")}</p>
+      <div className="border-line mt-3 border-t pt-3">
+        <BankSetup callbackUrl={callbackUrl} appName={appName} />
+      </div>
     </Panel>
   );
 }

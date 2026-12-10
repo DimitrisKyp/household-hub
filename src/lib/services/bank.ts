@@ -1,4 +1,5 @@
-// Connected bank accounts (Enable Banking, lib/enable-banking.ts): connecting a bank, keeping its
+// Connected bank accounts (Enable Banking, lib/enable-banking.ts): the household's own Enable Banking
+// application (saved encrypted, set up by the owner when they first connect a bank), connecting a bank, keeping its
 // balances and transactions up to date (the daily job and "Sync now"), and the review list where
 // money going out becomes expenses, the same way as a statement import (services/statement-import.ts).
 import "server-only";
@@ -6,26 +7,29 @@ import { and, asc, count, eq, gt, gte, inArray, isNull, lt } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db";
-import { bankAccount, bankConnection, bankTransaction, expense, household } from "@/db/schema";
+import { bankAccount, bankConnection, bankCredential, bankTransaction, expense, household } from "@/db/schema";
 import { consentEnd, consentState, maskIban, pickBalance, readBankTransactions, syncStart, type ConsentState } from "@/lib/bank-sync";
 import { createCache } from "@/lib/cache";
 import {
   createSession,
   deleteSession,
   EnableBankingError,
+  getApplication,
   getBalances,
   getTransactions,
-  isEnableBankingConfigured,
   listAspsps,
+  parsePrivateKey,
   startAuthorization,
   type Aspsp,
+  type EnableBankingApp,
   type PsuHeaders,
 } from "@/lib/enable-banking";
 import { todayIn } from "@/lib/format";
 import { authorize, firstOpenDay } from "@/lib/policy";
 import { SITE_URL } from "@/lib/site";
+import { isSecretBoxConfigured, open, seal } from "@/lib/secret-box";
 import { isTooSoon } from "@/lib/throttle";
-import { badRequest, conflict, notFound, ok, type ServiceContext, type ServiceResult } from "@/lib/services/core";
+import { badRequest, conflict, invalid, notFound, ok, type ServiceContext, type ServiceResult } from "@/lib/services/core";
 import { importStatement, reviewRows, type ImportResult, type PreviewRow } from "@/lib/services/statement-import";
 
 /** Banks are offered from this country (the app's households are in Greece). */
@@ -35,15 +39,146 @@ export const BANK_CALLBACK_PATH = "/api/bank/callback";
 /** "Sync now" at most this often per household: banks limit how often accounts are read. */
 const SYNC_NOW_INTERVAL_MS = 60_000;
 
-export const bankConnectionsEnabled = isEnableBankingConfigured;
+/**
+ * Whether this site can offer bank connections at all: it needs BANK_CREDENTIALS_SECRET to keep the
+ * households' keys encrypted. Each household then sets up its own application (bankSetup).
+ */
+export const bankConnectionsEnabled = () => isSecretBoxConfigured();
 
+const KEY_PURPOSE = "enable-banking-private-key";
 const cache = createCache();
 const DAY_MS = 86_400_000;
 
-/** The banks that can be connected, by name. Kept for a day: the list rarely changes. */
-async function availableBanks(): Promise<Aspsp[]> {
-  const { data } = await cache.get(`aspsps:${BANK_COUNTRY}`, () => listAspsps(BANK_COUNTRY), { ttlMs: DAY_MS });
+/** The full address banks send people back to: it must be among the application's redirect URLs. */
+export const bankCallbackUrl = () => `${SITE_URL}${BANK_CALLBACK_PATH}`;
+
+/** The household's application, decrypted; null when it has none (or the site can't decrypt). */
+async function appFor(householdId: string): Promise<EnableBankingApp | null> {
+  if (!bankConnectionsEnabled()) return null;
+  const [row] = await db
+    .select({ appId: bankCredential.appId, sealed: bankCredential.privateKeyEncrypted })
+    .from(bankCredential)
+    .where(eq(bankCredential.householdId, householdId));
+  if (!row) return null;
+  try {
+    return { appId: row.appId, privateKeyPem: open(row.sealed, KEY_PURPOSE) };
+  } catch (error) {
+    // BANK_CREDENTIALS_SECRET changed: the owner has to enter the details again.
+    console.error("Bank credentials could not be decrypted", householdId, error);
+    return null;
+  }
+}
+
+/** The banks that can be connected, by name. Kept for a day: the list is the same for every application. */
+async function availableBanks(app: EnableBankingApp): Promise<Aspsp[]> {
+  const { data } = await cache.get(`aspsps:${BANK_COUNTRY}`, () => listAspsps(app, BANK_COUNTRY), { ttlMs: DAY_MS });
   return [...data].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// ── The household's application ──────────────────────────────────────────────
+
+/** Whether the household has set up its application, and its name. Everyone may see it. */
+export async function bankSetup(ctx: ServiceContext): Promise<{ appName: string } | null> {
+  authorize(ctx.subject, "household.read");
+  if (!bankConnectionsEnabled()) return null;
+  const [row] = await db
+    .select({ appName: bankCredential.appName })
+    .from(bankCredential)
+    .where(eq(bankCredential.householdId, ctx.householdId));
+  return row ?? null;
+}
+
+const credentialsSchema = z.object({
+  appId: z
+    .string()
+    .trim()
+    .min(1, { error: "setup.errors.appIdRequired" })
+    .max(100, { error: "setup.errors.appIdInvalid" })
+    .regex(/^[\w-]+$/, { error: "setup.errors.appIdInvalid" }),
+  privateKey: z.string().trim().min(1, { error: "setup.errors.keyRequired" }).max(20_000, { error: "setup.errors.keyInvalid" }),
+});
+
+/**
+ * Saves the household's Enable Banking application (owner), after asking Enable Banking that the id
+ * and key belong together, the application is active, and it sends people back to this site. The key
+ * is stored encrypted. A different application than before ends the old connections: they belong to
+ * the old one, and are reconnected (keeping the accounts' history) with the new one.
+ */
+export async function saveBankCredentials(ctx: ServiceContext, input: unknown): Promise<ServiceResult<{ appName: string }>> {
+  authorize(ctx.subject, "bank.manage");
+  if (!bankConnectionsEnabled()) return conflict("errors.notConfigured");
+  const parsed = credentialsSchema.safeParse(input);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, { key: string }> = {};
+    for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0])] ??= { key: issue.message };
+    return invalid(fieldErrors);
+  }
+  const { appId } = parsed.data;
+  let privateKeyPem: string;
+  try {
+    privateKeyPem = parsePrivateKey(parsed.data.privateKey).export({ type: "pkcs8", format: "pem" }).toString();
+  } catch {
+    return invalid({ privateKey: { key: "setup.errors.keyInvalid" } });
+  }
+
+  let application;
+  try {
+    application = await getApplication({ appId, privateKeyPem });
+  } catch (error) {
+    if (error instanceof EnableBankingError && error.status >= 400 && error.status < 500) {
+      return invalid({ privateKey: { key: "setup.errors.rejected" } });
+    }
+    console.error("Enable Banking: checking an application failed", error);
+    return conflict("setup.errors.unreachable");
+  }
+  if (application.active === false) return conflict("setup.errors.inactive");
+  if (!(application.redirect_urls ?? []).includes(bankCallbackUrl())) {
+    return conflict("setup.errors.redirectMissing", { url: bankCallbackUrl() });
+  }
+
+  const appName = (application.name || appId).slice(0, 200);
+  const sealed = seal(privateKeyPem, KEY_PURPOSE);
+  await db.transaction(async tx => {
+    const [previous] = await tx
+      .select({ appId: bankCredential.appId })
+      .from(bankCredential)
+      .where(eq(bankCredential.householdId, ctx.householdId));
+    if (previous && previous.appId !== appId) {
+      await tx
+        .update(bankConnection)
+        .set({ endedAt: new Date() })
+        .where(and(eq(bankConnection.householdId, ctx.householdId), isNull(bankConnection.endedAt)));
+    }
+    await tx
+      .insert(bankCredential)
+      .values({ householdId: ctx.householdId, appId, appName, privateKeyEncrypted: sealed, createdByUserId: ctx.user.id })
+      .onConflictDoUpdate({
+        target: bankCredential.householdId,
+        set: { appId, appName, privateKeyEncrypted: sealed, createdByUserId: ctx.user.id },
+      });
+  });
+  revalidateBankPages();
+  return ok({ appName });
+}
+
+/**
+ * Removes the household's application (owner): ends every bank consent, removes the connections with
+ * their accounts and review list, then the saved key. Expenses already imported stay.
+ */
+export async function removeBankCredentials(ctx: ServiceContext): Promise<ServiceResult> {
+  authorize(ctx.subject, "bank.manage");
+  const app = await appFor(ctx.householdId);
+  const removed = await db.transaction(async tx => {
+    const connections = await tx
+      .delete(bankConnection)
+      .where(eq(bankConnection.householdId, ctx.householdId))
+      .returning({ sessionId: bankConnection.sessionId });
+    await tx.delete(bankCredential).where(eq(bankCredential.householdId, ctx.householdId));
+    return connections;
+  });
+  if (app) await Promise.allSettled(removed.map(row => deleteSession(app, row.sessionId)));
+  revalidateBankPages();
+  return ok();
 }
 
 // ── Reading ──────────────────────────────────────────────────────────────────
@@ -104,8 +239,10 @@ export async function pendingBankCount(ctx: ServiceContext) {
 /** The banks the owner can connect (name only); empty when the bank list can't be loaded. */
 export async function connectableBanks(ctx: ServiceContext): Promise<{ banks: string[]; failed: boolean }> {
   authorize(ctx.subject, "bank.manage");
+  const app = await appFor(ctx.householdId);
+  if (!app) return { banks: [], failed: false };
   try {
-    return { banks: (await availableBanks()).map(bank => bank.name), failed: false };
+    return { banks: (await availableBanks(app)).map(bank => bank.name), failed: false };
   } catch (error) {
     console.error("Enable Banking: bank list failed", error);
     return { banks: [], failed: true };
@@ -125,13 +262,15 @@ export async function startBankConnection(
 ): Promise<ServiceResult<{ url: string }>> {
   authorize(ctx.subject, "bank.manage");
   if (!bankConnectionsEnabled()) return conflict("errors.notConfigured");
-  const bank = (await availableBanks()).find(item => item.name === bankName);
+  const app = await appFor(ctx.householdId);
+  if (!app) return conflict("errors.notSetUp");
+  const bank = (await availableBanks(app)).find(item => item.name === bankName);
   if (!bank) return badRequest("errors.unknownBank");
-  const { url } = await startAuthorization({
+  const { url } = await startAuthorization(app, {
     aspsp: { name: bank.name, country: bank.country },
     validUntil: consentEnd(bank.maximum_consent_validity, new Date()),
     state,
-    redirectUrl: `${SITE_URL}${BANK_CALLBACK_PATH}`,
+    redirectUrl: bankCallbackUrl(),
     language,
   });
   return ok({ url });
@@ -149,9 +288,11 @@ export async function finishBankConnection(
   psu: PsuHeaders | undefined,
 ): Promise<ServiceResult<{ accounts: number }>> {
   authorize(ctx.subject, "bank.manage");
-  const session = await createSession(code);
+  const app = await appFor(ctx.householdId);
+  if (!app) return conflict("errors.notSetUp");
+  const session = await createSession(app, code);
   if (!session.accounts.length) {
-    await deleteSession(session.session_id).catch(error => console.error("Enable Banking: ending an empty session failed", error));
+    await deleteSession(app, session.session_id).catch(error => console.error("Enable Banking: ending an empty session failed", error));
     return conflict("errors.noAccounts");
   }
 
@@ -204,12 +345,12 @@ export async function finishBankConnection(
   });
 
   // The old consents are no longer needed; if the bank doesn't answer, they run out by themselves.
-  await Promise.allSettled(replaced.map(row => deleteSession(row.sessionId)));
+  await Promise.allSettled(replaced.map(row => deleteSession(app, row.sessionId)));
   const [connection] = await db
     .select({ id: bankConnection.id })
     .from(bankConnection)
     .where(eq(bankConnection.sessionId, session.session_id));
-  await syncConnection(connection.id, ctx.timezone, psu);
+  await syncConnection(connection.id, ctx.timezone, app, psu);
   revalidateBankPages();
   return ok({ accounts: session.accounts.length });
 }
@@ -226,7 +367,8 @@ export async function removeBankConnection(ctx: ServiceContext, connectionId: un
     .where(and(eq(bankConnection.id, parsed.data), eq(bankConnection.householdId, ctx.householdId)))
     .returning({ sessionId: bankConnection.sessionId });
   if (!removed) return notFound("errors.connectionGone");
-  await deleteSession(removed.sessionId).catch(error => console.error("Enable Banking: ending a session failed", error));
+  const app = await appFor(ctx.householdId);
+  if (app) await deleteSession(app, removed.sessionId).catch(error => console.error("Enable Banking: ending a session failed", error));
   revalidateBankPages();
   return ok();
 }
@@ -243,7 +385,7 @@ function revalidateBankPages() {
  * Reads one connection's balances and new transactions. Never throws: a problem is saved on the
  * connection (last_error; ended_at when the consent is over) and the other connections go on.
  */
-async function syncConnection(connectionId: string, timezone: string, psu?: PsuHeaders) {
+async function syncConnection(connectionId: string, timezone: string, app: EnableBankingApp, psu?: PsuHeaders) {
   const accounts = await db.select().from(bankAccount).where(eq(bankAccount.connectionId, connectionId));
   const today = todayIn(timezone);
   try {
@@ -251,8 +393,8 @@ async function syncConnection(connectionId: string, timezone: string, psu?: PsuH
     for (const account of accounts) {
       // eslint-disable-next-line no-await-in-loop
       const [balances, items] = await Promise.all([
-        getBalances(account.uid, psu),
-        getTransactions(account.uid, syncStart(account.syncedThrough, today), psu),
+        getBalances(app, account.uid, psu),
+        getTransactions(app, account.uid, syncStart(account.syncedThrough, today), psu),
       ]);
       const balance = pickBalance(balances);
       const out = readBankTransactions(items, account.accountKey).filter(item => item.direction === "out");
@@ -304,6 +446,8 @@ export async function syncBanksNow(
   psu: PsuHeaders | undefined,
 ): Promise<ServiceResult<{ synced: number; failed: number }>> {
   authorize(ctx.subject, "bank.sync");
+  const app = await appFor(ctx.householdId);
+  if (!app) return conflict("errors.notSetUp");
   if (isTooSoon(`bank-sync:${ctx.householdId}`, SYNC_NOW_INTERVAL_MS)) return conflict("errors.tooSoon");
   const now = new Date();
   const connections = await db
@@ -313,23 +457,33 @@ export async function syncBanksNow(
   const results = [];
   // One bank at a time, so a slow one doesn't use up the others' share of the request time.
   // eslint-disable-next-line no-await-in-loop
-  for (const connection of connections) results.push(await syncConnection(connection.id, ctx.timezone, psu));
+  for (const connection of connections) results.push(await syncConnection(connection.id, ctx.timezone, app, psu));
   revalidateBankPages();
   return ok({ synced: results.filter(Boolean).length, failed: results.filter(done => !done).length });
 }
 
-/** The daily job: every household's connections whose consent is still on (background reads, no person present). */
+/**
+ * The daily job: every household's connections whose consent is still on (background reads, no person
+ * present), each with its household's application. Households without one are skipped.
+ */
 export async function runBankSync() {
   if (!bankConnectionsEnabled()) return { connections: 0, failed: 0 };
   const now = new Date();
   const connections = await db
-    .select({ id: bankConnection.id, timezone: household.timezone })
+    .select({ id: bankConnection.id, householdId: bankConnection.householdId, timezone: household.timezone })
     .from(bankConnection)
     .innerJoin(household, eq(household.id, bankConnection.householdId))
+    .innerJoin(bankCredential, eq(bankCredential.householdId, bankConnection.householdId))
     .where(and(isNull(bankConnection.endedAt), gt(bankConnection.validUntil, now)));
+  const apps = new Map<string, EnableBankingApp | null>();
   let failed = 0;
-  // eslint-disable-next-line no-await-in-loop
-  for (const connection of connections) if (!(await syncConnection(connection.id, connection.timezone))) failed++;
+  for (const connection of connections) {
+    // eslint-disable-next-line no-await-in-loop
+    if (!apps.has(connection.householdId)) apps.set(connection.householdId, await appFor(connection.householdId));
+    const app = apps.get(connection.householdId);
+    // eslint-disable-next-line no-await-in-loop
+    if (!app || !(await syncConnection(connection.id, connection.timezone, app))) failed++;
+  }
   if (connections.length) revalidateBankPages();
   return { connections: connections.length, failed };
 }

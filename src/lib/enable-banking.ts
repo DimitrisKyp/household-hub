@@ -1,22 +1,21 @@
 // Enable Banking (https://enablebanking.com/docs/api/reference/): read-only access to bank accounts
 // through PSD2, the EU rules that make banks share account data with the account holder's consent.
 //
-//   ENABLE_BANKING_APP_ID       the application's id (Control Panel → Applications)
-//   ENABLE_BANKING_PRIVATE_KEY  its RSA private key (PEM; "\n" for line breaks is fine)
-//   ENABLE_BANKING_API_URL      only for tests: a stand-in for the API (e2e/bank-stub.mts)
+// Each household brings its own Enable Banking application (its id and RSA private key, saved
+// encrypted in bank_credential: services/bank.ts), and every call here is made with that one. An
+// application in "restricted" mode (free) only reads the accounts linked to it in the Control Panel.
+// Every call is signed with a short JWT (RS256, `kid` = the application id): the key never leaves
+// the server.
 //
-// Without both, bank connections are hidden. An application in "restricted" mode (free) only reads
-// the accounts linked to it in the Control Panel. Every call is signed with a short JWT (RS256,
-// `kid` = the application id): the key never leaves the server.
+//   ENABLE_BANKING_API_URL  only for tests: a stand-in for the API (e2e/bank-stub.mts)
 import "server-only";
 import { createPrivateKey, createSign, type KeyObject } from "node:crypto";
 import { isIP } from "node:net";
 
 const TIMEOUT_MS = 20_000;
 
-export function isEnableBankingConfigured() {
-  return Boolean(process.env.ENABLE_BANKING_APP_ID && process.env.ENABLE_BANKING_PRIVATE_KEY);
-}
+/** One household's application: what every call is signed with. */
+export type EnableBankingApp = { appId: string; privateKeyPem: string };
 
 /** A failed call. `code` is Enable Banking's error code (e.g. "EXPIRED_SESSION"), when it sent one. */
 export class EnableBankingError extends Error {
@@ -39,11 +38,23 @@ export class EnableBankingError extends Error {
 
 const base64url = (value: string | Buffer) => Buffer.from(value).toString("base64url");
 
-let key: { pem: string; object: KeyObject } | null = null;
-function privateKey() {
-  const pem = (process.env.ENABLE_BANKING_PRIVATE_KEY ?? "").replace(/\\n/g, "\n");
-  if (key?.pem !== pem) key = { pem, object: createPrivateKey(pem) };
-  return key.object;
+/** The key as a KeyObject, or throws if it isn't an RSA private key in PEM form. */
+export function parsePrivateKey(pem: string) {
+  const object = createPrivateKey(pem.replace(/\\n/g, "\n").trim());
+  if (object.asymmetricKeyType !== "rsa") throw new Error("Not an RSA key");
+  return object;
+}
+
+// Parsing a key takes a moment: keep the last few (one per household that's syncing).
+const keys = new Map<string, KeyObject>();
+function keyOf(app: EnableBankingApp) {
+  let object = keys.get(app.privateKeyPem);
+  if (!object) {
+    if (keys.size > 50) keys.clear();
+    object = parsePrivateKey(app.privateKeyPem);
+    keys.set(app.privateKeyPem, object);
+  }
+  return object;
 }
 
 /** The bearer token for one call: valid for an hour (the API accepts at most a day). */
@@ -69,12 +80,13 @@ export function psuHeaders(ipAddress: string, userAgent: string | null): PsuHead
 }
 
 async function call<T>(
+  app: EnableBankingApp,
   method: "GET" | "POST" | "DELETE",
   path: string,
   { body, psu }: { body?: unknown; psu?: PsuHeaders } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${signToken(process.env.ENABLE_BANKING_APP_ID ?? "", privateKey())}`,
+    Authorization: `Bearer ${signToken(app.appId, keyOf(app))}`,
     Accept: "application/json",
   };
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -155,23 +167,39 @@ export type BankTransactionData = {
   note?: string | null;
 };
 
+export type Application = {
+  name: string;
+  /** "PRODUCTION" or "SANDBOX". */
+  environment?: string;
+  active?: boolean;
+  redirect_urls?: string[];
+};
+
 // ── Endpoints ────────────────────────────────────────────────────────────────
 
+/** The application the key belongs to: checks a household's details before they're saved. */
+export function getApplication(app: EnableBankingApp) {
+  return call<Application>(app, "GET", "/application");
+}
+
 /** The banks of one country that serve personal accounts. */
-export async function listAspsps(country: string) {
-  const data = await call<{ aspsps: Aspsp[] }>("GET", `/aspsps?country=${encodeURIComponent(country)}&psu_type=personal&service=AIS`);
+export async function listAspsps(app: EnableBankingApp, country: string) {
+  const data = await call<{ aspsps: Aspsp[] }>(app, "GET", `/aspsps?country=${encodeURIComponent(country)}&psu_type=personal&service=AIS`);
   return data.aspsps;
 }
 
 /** Starts a consent: the address of the bank's login page. The bank sends the person back to `redirectUrl`. */
-export async function startAuthorization(input: {
-  aspsp: { name: string; country: string };
-  validUntil: Date;
-  state: string;
-  redirectUrl: string;
-  language: string;
-}) {
-  return call<{ url: string; authorization_id: string }>("POST", "/auth", {
+export async function startAuthorization(
+  app: EnableBankingApp,
+  input: {
+    aspsp: { name: string; country: string };
+    validUntil: Date;
+    state: string;
+    redirectUrl: string;
+    language: string;
+  },
+) {
+  return call<{ url: string; authorization_id: string }>(app, "POST", "/auth", {
     body: {
       access: { valid_until: input.validUntil.toISOString() },
       aspsp: input.aspsp,
@@ -184,22 +212,22 @@ export async function startAuthorization(input: {
 }
 
 /** Turns the code the bank sent back into a session with its accounts. */
-export function createSession(code: string) {
-  return call<Session>("POST", "/sessions", { body: { code } });
+export function createSession(app: EnableBankingApp, code: string) {
+  return call<Session>(app, "POST", "/sessions", { body: { code } });
 }
 
 /** Ends a session; the bank's consent is closed too where the bank allows it. */
-export async function deleteSession(sessionId: string) {
-  await call("DELETE", `/sessions/${encodeURIComponent(sessionId)}`);
+export async function deleteSession(app: EnableBankingApp, sessionId: string) {
+  await call(app, "DELETE", `/sessions/${encodeURIComponent(sessionId)}`);
 }
 
-export async function getBalances(accountUid: string, psu?: PsuHeaders) {
-  const data = await call<{ balances: Balance[] }>("GET", `/accounts/${encodeURIComponent(accountUid)}/balances`, { psu });
+export async function getBalances(app: EnableBankingApp, accountUid: string, psu?: PsuHeaders) {
+  const data = await call<{ balances: Balance[] }>(app, "GET", `/accounts/${encodeURIComponent(accountUid)}/balances`, { psu });
   return data.balances;
 }
 
 /** Booked transactions from `dateFrom` (inclusive, "YYYY-MM-DD"), every page. */
-export async function getTransactions(accountUid: string, dateFrom: string, psu?: PsuHeaders) {
+export async function getTransactions(app: EnableBankingApp, accountUid: string, dateFrom: string, psu?: PsuHeaders) {
   const all: BankTransactionData[] = [];
   let continuationKey: string | null = null;
   // A safety net against a bank that never stops sending pages.
@@ -209,6 +237,7 @@ export async function getTransactions(accountUid: string, dateFrom: string, psu?
     // Each page needs the key from the one before.
     // eslint-disable-next-line no-await-in-loop
     const data: { transactions?: BankTransactionData[]; continuation_key?: string | null } = await call(
+      app,
       "GET",
       `/accounts/${encodeURIComponent(accountUid)}/transactions?${query}`,
       { psu },

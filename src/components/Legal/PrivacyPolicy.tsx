@@ -46,6 +46,10 @@ function PrivacyEn() {
             in on your bank&apos;s own website: we never see or store your bank login details, and the access is read-only.
           </li>
           <li>
+            <strong>Your Enable Banking application</strong> (only if the owner sets up bank connections): its id and name, and its private
+            key. The key is stored encrypted and used only to read the accounts linked to that application.
+          </li>
+          <li>
             <strong>Sign-in and security:</strong> for each signed-in device, its IP address, browser and operating system, and when it was
             last used. You can see these on the Account page and sign out other devices.
           </li>
@@ -95,8 +99,8 @@ function PrivacyEn() {
             <strong>Google</strong>: only if you choose &ldquo;Continue with Google&rdquo; to sign in.
           </li>
           <li>
-            <strong>Enable Banking</strong> (Finland): provides the connection to banks under the EU Payment Services Directive (PSD2), when
-            a bank is connected.
+            <strong>Enable Banking</strong> (Finland): provides the connection to banks under the EU Payment Services Directive (PSD2),
+            through the household&apos;s own Enable Banking application, when a bank is connected.
           </li>
           <li>
             <strong>The AI provider</strong> (Google&apos;s Gemini or Anthropic&apos;s Claude), only when someone uses &ldquo;Month in
@@ -130,7 +134,8 @@ function PrivacyEn() {
           <li>Sign-in sessions: they end after 30 days; links in emails stop working after 24 hours.</li>
           <li>
             Bank connections: the bank&apos;s consent lasts up to 180 days. Removing a bank deletes its accounts and the payments waiting
-            for review; expenses you already imported stay.
+            for review; expenses you already imported stay. Removing your Enable Banking application deletes its key and every bank
+            connection.
           </li>
           <li>AI month summaries: kept until that month&apos;s data changes and a new one is written.</li>
           <li>Technical logs: a short time, for finding errors.</li>
@@ -219,6 +224,11 @@ function PrivacyEl() {
             αποθηκεύουμε τους κωδικούς σας στην τράπεζα, και η πρόσβαση είναι μόνο για ανάγνωση.
           </li>
           <li>
+            <strong>Η εφαρμογή σας στο Enable Banking</strong> (μόνο αν ο ιδιοκτήτης ρυθμίσει τη σύνδεση τραπεζών): το id και το όνομά της,
+            και το ιδιωτικό της κλειδί. Το κλειδί αποθηκεύεται κρυπτογραφημένο και χρησιμοποιείται μόνο για την ανάγνωση των λογαριασμών που
+            είναι συνδεδεμένοι με αυτή την εφαρμογή.
+          </li>
+          <li>
             <strong>Σύνδεση και ασφάλεια:</strong> για κάθε συσκευή που είναι συνδεδεμένη, η διεύθυνση IP, ο φυλλομετρητής και το
             λειτουργικό σύστημα, και πότε χρησιμοποιήθηκε τελευταία φορά. Τα βλέπετε στη σελίδα Λογαριασμός, όπου μπορείτε να αποσυνδέσετε
             άλλες συσκευές.
@@ -272,7 +282,7 @@ function PrivacyEl() {
           </li>
           <li>
             <strong>Enable Banking</strong> (Φινλανδία): παρέχει τη σύνδεση με τις τράπεζες σύμφωνα με την Οδηγία για τις Υπηρεσίες Πληρωμών
-            (PSD2), όταν συνδεθεί τράπεζα.
+            (PSD2), μέσω της εφαρμογής Enable Banking του ίδιου του νοικοκυριού, όταν συνδεθεί τράπεζα.
           </li>
           <li>
             <strong>Ο πάροχος AI</strong> (Gemini της Google ή Claude της Anthropic), μόνο όταν κάποιος χρησιμοποιεί τη «Ο μήνας με μια
@@ -307,7 +317,8 @@ function PrivacyEl() {
           <li>Οι συνδέσεις λήγουν μετά από 30 ημέρες· οι σύνδεσμοι στα email παύουν να ισχύουν μετά από 24 ώρες.</li>
           <li>
             Συνδέσεις τραπεζών: η συγκατάθεση στην τράπεζα διαρκεί έως 180 ημέρες. Η αφαίρεση μιας τράπεζας διαγράφει τους λογαριασμούς της
-            και τις πληρωμές που περιμένουν έλεγχο· τα έξοδα που έχετε ήδη εισαγάγει παραμένουν.
+            και τις πληρωμές που περιμένουν έλεγχο· τα έξοδα που έχετε ήδη εισαγάγει παραμένουν. Η αφαίρεση της εφαρμογής σας στο Enable
+            Banking διαγράφει το κλειδί της και όλες τις συνδέσεις τραπεζών.
           </li>
           <li>Οι συνόψεις μήνα από AI: μέχρι να αλλάξουν τα δεδομένα του μήνα και να γραφτεί νέα.</li>
           <li>Τα τεχνικά αρχεία καταγραφής: για μικρό διάστημα, για τον εντοπισμό σφαλμάτων.</li>

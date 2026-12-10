@@ -1,8 +1,10 @@
 // Stand-in for the Enable Banking API (lib/enable-banking.ts) in the browser tests, served by
-// e2e/market-stub.mts under /enablebanking. One bank ("Alpha Bank") with one account: a balance,
+// e2e/market-stub.mts under /enablebanking. Any application id is accepted, except "e2e-wrong-app"
+// (as if the key belonged to another application). One bank ("Alpha Bank") with one account: a balance,
 // two payments and a salary dated today, and a payment last month. Its /auth "bank login" sends the browser straight back to
 // the app's callback with a code, as a bank does after the person agrees.
 import type http from "node:http";
+import { BASE_URL } from "./env.mts";
 
 export const BANK_STUB_PREFIX = "/enablebanking";
 
@@ -34,7 +36,27 @@ export function handleBank(request: http.IncomingMessage, response: http.ServerR
     return true;
   }
 
-  if (request.method === "GET" && path === "/aspsps") {
+  // The JWT's header names the application (kid).
+  const kid = (() => {
+    try {
+      return (JSON.parse(Buffer.from(token.split(".")[0], "base64url").toString()) as { kid?: string }).kid;
+    } catch {
+      return undefined;
+    }
+  })();
+  if (kid === "e2e-wrong-app") {
+    json(401, { message: "Unauthorized", error: "UNAUTHORIZED" });
+    return true;
+  }
+
+  if (request.method === "GET" && path === "/application") {
+    json(200, {
+      name: "E2E Household App",
+      environment: "PRODUCTION",
+      active: true,
+      redirect_urls: [`${BASE_URL}/api/bank/callback`],
+    });
+  } else if (request.method === "GET" && path === "/aspsps") {
     json(200, {
       aspsps: [
         { name: "Alpha Bank", country: "GR", psu_types: ["personal"], maximum_consent_validity: 180 * 86_400 },

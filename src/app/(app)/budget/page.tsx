@@ -13,7 +13,7 @@ import { recurringTotals } from "@/lib/calculations";
 import { requireHousehold } from "@/lib/dal";
 import { formatMoney } from "@/lib/format";
 import { can } from "@/lib/policy";
-import { bankConnectionsEnabled, bankOverview, connectableBanks, pendingBankCount } from "@/lib/services/bank";
+import { bankCallbackUrl, bankConnectionsEnabled, bankOverview, bankSetup, connectableBanks, pendingBankCount } from "@/lib/services/bank";
 import { listMembers } from "@/lib/services/members";
 import { listRecurringItems } from "@/lib/services/recurring";
 
@@ -37,12 +37,13 @@ export default async function BudgetPage({ searchParams }: PageProps<"/budget">)
   const [locale, t, bankT, query] = await Promise.all([getLocale(), getTranslations("budget"), getTranslations("bank"), searchParams]);
   const money = (amount: number) => formatMoney(amount, currency, locale);
 
-  const [recurring, members, connections, banks, pending] = await Promise.all([
+  const [recurring, members, connections, banks, pending, setup] = await Promise.all([
     listRecurringItems(ctx),
     canEdit ? listMembers(ctx) : [],
     bankOverview(ctx),
     enabled && canManageBanks ? connectableBanks(ctx) : { banks: [], failed: false },
     enabled && canImport ? pendingBankCount(ctx) : 0,
+    enabled ? bankSetup(ctx) : null,
   ]);
 
   const income = recurring.filter(item => item.type === "income").map(item => recurringRow(item, t, money));
@@ -82,7 +83,7 @@ export default async function BudgetPage({ searchParams }: PageProps<"/budget">)
                   ) : null}
                 </div>
                 <div className="flex flex-wrap items-start gap-3 md:justify-end">
-                  {enabled && canSync && connectedBanks.size ? <SyncBanksButton /> : null}
+                  {setup && canSync && connectedBanks.size ? <SyncBanksButton /> : null}
                   <Link href="/" className={buttonClasses({ variant: "secondary", size: "pill", className: "w-fit" })}>
                     {t("backToDashboard")}
                   </Link>
@@ -105,9 +106,22 @@ export default async function BudgetPage({ searchParams }: PageProps<"/budget">)
             </Panel>
             {/* Connecting sits under the balances, so the right column fills up like the left. */}
             <div className="flex flex-col gap-4">
-              <BankAccountsPanel connections={connections} enabled={enabled} canManage={canManageBanks} pending={pending} {...display} />
+              <BankAccountsPanel
+                connections={connections}
+                enabled={enabled}
+                setUp={Boolean(setup)}
+                canManage={canManageBanks}
+                pending={pending}
+                {...display}
+              />
               {enabled && canManageBanks ? (
-                <ConnectBankPanel t={bankT} banks={banks.banks.filter(name => !connectedBanks.has(name))} failed={banks.failed} />
+                <ConnectBankPanel
+                  t={bankT}
+                  banks={banks.banks.filter(name => !connectedBanks.has(name))}
+                  failed={banks.failed}
+                  appName={setup?.appName ?? null}
+                  callbackUrl={bankCallbackUrl()}
+                />
               ) : null}
             </div>
           </div>

@@ -285,15 +285,19 @@ up to 900 KB and 2,000 rows. Nothing is saved until you click Import. Owner and 
 with the same review as the statement import. It lists this month's first; "Show … from earlier
 months" adds the rest. Balances are on the dashboard too.
 
-- **Setting it up:** sign up at enablebanking.com, then Control Panel → Applications → register a
-  **production** application (the key can be generated in the browser; keep the `.pem` it downloads).
-  Add the redirect URL `<BETTER_AUTH_URL>/api/bank/callback` (`https://nestestia.com/api/bank/callback`
-  on the live site, `https://localhost:3000/api/bank/callback` locally). The application starts
-  "Inactive": "Activate by linking accounts" links your own
-  accounts (log in at Piraeus / Alpha Bank there), and it becomes active in **restricted** mode, which
-  is free and reads only those linked accounts. Then set `ENABLE_BANKING_APP_ID` (the application id)
-  and `ENABLE_BANKING_PRIVATE_KEY` (the `.pem`'s contents) and restart. Without them Finances only
-  points to the statement import.
+- **The site:** set `BANK_CREDENTIALS_SECRET` (32+ random characters, `.env.example`). Without it,
+  Finances only points to the statement import.
+- **Each household's own application** (optional, owner): restricted mode at Enable Banking only reads
+  the accounts linked to that application, so every household brings its own. On Finances, **Connect a
+  bank → Set up bank connections** shows the steps: sign up at enablebanking.com, register a
+  **production** application with the redirect URL `<BETTER_AUTH_URL>/api/bank/callback`
+  (`https://nestestia.com/api/bank/callback` on the live site, `https://localhost:3000/api/bank/callback`
+  locally), keep the `.pem` key the browser makes, "Activate by linking accounts" (log in at each bank
+  there; restricted mode is free), then enter the application id and the key. Saving asks Enable
+  Banking first (`GET /application`): the key must belong to the id, the application be active and
+  have this site's redirect URL. The key is stored encrypted (AES-256-GCM, `src/lib/secret-box.ts`,
+  table `bank_credential`) and never sent back to the browser. **Change** to another application ends
+  the old connections (reconnect keeps the accounts' history); **Remove** disconnects every bank.
 - **Connecting:** the owner picks the bank on Finances, logs in at the bank and chooses the
   accounts; the bank sends them back to `/api/bank/callback`. A random `state`, kept in a short-lived
   cookie, makes sure the answer is for this browser. The consent lasts up to 180 days (the bank may
@@ -310,9 +314,11 @@ months" adds the rest. Balances are on the dashboard too.
   or else its date, amount and description), kept in `bank_transaction` and, once imported, in
   `expense.import_key`. A payment typed in by hand or imported from a statement with the same day and
   amount is shown as "Check".
-- **How it works:** `src/lib/enable-banking.ts` (the API, signed with an RS256 JWT), `src/lib/bank-sync.ts`
+- **How it works:** `src/lib/enable-banking.ts` (the API, each call signed with the household's key in an
+  RS256 JWT), `src/lib/bank-sync.ts`
   (reading transactions and balances, consent dates), `src/lib/services/bank.ts`, `src/app/api/bank/`,
-  `src/components/Bank/`, `src/app/(app)/budget/page.tsx`. Tests: `tests/unit/bank-sync.test.ts` and `e2e/bank.spec.ts`, against a
+  `src/components/Bank/`, `src/app/(app)/budget/page.tsx`. Tests: `tests/unit/bank-sync.test.ts`,
+  `tests/unit/secret-box.test.ts` and `e2e/bank.spec.ts`, against a
   stand-in for the API (`e2e/bank-stub.mts`).
 
 ## Profile photos

@@ -40,12 +40,12 @@
   "connect": {
     "title": "Connect a bank",
     "subtitle": "You log in at your bank and choose which accounts to share. The app only reads them: it can't move money.",
-    "note": "Access lasts up to 180 days (the bank decides); then reconnect here. Only the accounts linked in the Enable Banking Control Panel can be read.",
+    "note": "Access lasts up to 180 days (the bank decides); then reconnect here. Only the accounts linked to your Enable Banking application can be read.",
     "listFailed": "The list of banks couldn't be loaded. Try again later.",
     "ownerOnly": "The household's owner can connect a bank."
   },
   "notConfigured": {
-    "body": "This site has no Enable Banking application yet. You can still import a statement file from your e-banking.",
+    "body": "Bank connections aren't available on this site. You can still import a statement file from your e-banking.",
     "import": "Import a bank statement"
   },
   "problems": {
@@ -61,7 +61,44 @@
     "unknownBank": "That bank isn't on the list.",
     "noAccounts": "The bank didn't share any accounts.",
     "connectionGone": "That bank was already removed.",
-    "tooSoon": "Just synced: try again in a minute."
+    "tooSoon": "Just synced: try again in a minute.",
+    "notSetUp": "Set up your Enable Banking application first."
   },
-  "totalLabel": "Bank balance"
+  "totalLabel": "Bank balance",
+  "setup": {
+    "intro": "To read your accounts, the app uses your own Enable Banking application: a free account there, with the bank accounts you choose linked to it. It's optional and takes about 10 minutes, once.",
+    "start": "Set up bank connections",
+    "stepsTitle": "How to set it up",
+    "step1": "Create a free account at enablebanking.com and open the Control Panel.",
+    "step2": "Applications → register a new application: choose Production, any name, and add this redirect URL:",
+    "step3": "Let the browser generate the key, and keep the .pem file it downloads.",
+    "step4": "Activate the application with “Activate by linking accounts”: log in to each bank whose accounts you want to see here. Only those accounts can be read (restricted mode, free).",
+    "step5": "Enter the application's id and the .pem key below.",
+    "appId": "Application id",
+    "appIdHint": "Control Panel → Applications.",
+    "privateKey": "Private key (.pem)",
+    "privateKeyHint": "Paste the file's contents, or choose the file.",
+    "chooseFile": "Choose the .pem file",
+    "copy": "Copy",
+    "copied": "Copied",
+    "save": "Save and check",
+    "saving": "Checking…",
+    "cancel": "Not now",
+    "saved": "Saved: {name}. Now choose your bank.",
+    "using": "Your Enable Banking application: {name}.",
+    "change": "Change",
+    "remove": "Remove",
+    "removeConfirm": "Remove your Enable Banking application? Every connected bank is disconnected and its balances removed. Expenses already added stay.",
+    "privacy": "The key is stored encrypted and used only to read the accounts you linked. You can remove it at any time.",
+    "errors": {
+      "appIdRequired": "Enter the application id.",
+      "appIdInvalid": "That doesn't look like an application id: copy it from the Control Panel.",
+      "keyRequired": "Paste the private key or choose the .pem file.",
+      "keyInvalid": "That isn't an RSA private key in .pem form. Use the file Enable Banking downloaded.",
+      "rejected": "Enable Banking didn't accept this id and key: check that the key belongs to this application.",
+      "unreachable": "Enable Banking couldn't be reached. Try again later.",
+      "inactive": "The application isn't active yet: link your accounts in the Control Panel (“Activate by linking accounts”), then save again.",
+      "redirectMissing": "Add {url} to the application's redirect URLs in the Control Panel, then save again."
+    }
+  }
 }

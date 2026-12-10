@@ -1,6 +1,8 @@
 // Connecting a bank on the Finances page (through the Enable Banking stand-in, e2e/bank-stub.mts):
-// the bank login round trip, balances on Finances and the dashboard, the review list (import one payment, dismiss a
+// setting up the household's own Enable Banking application, the bank login round trip, balances on
+// Finances and the dashboard, the review list (import one payment, dismiss a
 // transfer), Sync now, who sees what, and removing the bank.
+import { generateKeyPairSync } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { confirmDialog, authFile, expect, test } from "./fixtures.ts";
 import { resetHousehold, sql } from "./helpers/db.ts";
@@ -8,6 +10,8 @@ import { resetHousehold, sql } from "./helpers/db.ts";
 test.describe.configure({ mode: "serial" });
 
 let householdId: string;
+// A throwaway key: the stand-in only checks that calls are signed.
+const bankKey = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 
 test.beforeAll(async () => {
   householdId = (await resetHousehold()).householdId;
@@ -19,6 +23,29 @@ test("connects a bank, shows its balance and turns its payments into expenses", 
   await expect(page).toHaveURL(/\/budget$/);
   await expect(page.getByRole("heading", { name: "Income sources" })).toBeVisible();
   await expect(page.getByText("No bank connected yet: connect one below.")).toBeVisible();
+
+  // Optional set-up: nothing but the intro until the owner chooses to.
+  await expect(page.getByLabel("Application id")).toHaveCount(0);
+  await page.getByRole("button", { name: "Set up bank connections" }).click();
+  await expect(page.getByText("http://localhost:3100/api/bank/callback")).toBeVisible();
+  // Checked before saving: not a key, then a key Enable Banking doesn't accept for this id.
+  await page.getByLabel("Application id").fill("e2e-wrong-app");
+  await page.getByLabel("Private key (.pem)").fill("not a key");
+  await page.getByRole("button", { name: "Save and check" }).click();
+  await expect(page.getByText("That isn't an RSA private key in .pem form.")).toBeVisible();
+  await page.getByLabel("Private key (.pem)").fill(bankKey);
+  await page.getByRole("button", { name: "Save and check" }).click();
+  await expect(page.getByText("Enable Banking didn't accept this id and key")).toBeVisible();
+  await page.getByLabel("Application id").fill("e2e-household-app");
+  await page.getByRole("button", { name: "Save and check" }).click();
+  await expect(page.getByText("Saved: E2E Household App. Now choose your bank.")).toBeVisible();
+  await expect(page.getByText("Your Enable Banking application: E2E Household App.")).toBeVisible();
+  // Only the encrypted key is stored.
+  const [saved] = (
+    await sql<{ key: string }>("SELECT private_key_encrypted AS key FROM bank_credential WHERE household_id = $1", [householdId])
+  ).rows;
+  expect(saved.key).toMatch(/^v1\./);
+  expect(saved.key).not.toContain("PRIVATE KEY");
   await expect(page.getByRole("link", { name: "Piraeus Bank" })).toBeVisible();
 
   // The "bank login" sends the browser straight back with a code.
@@ -120,4 +147,13 @@ test("removing the bank keeps the imported expenses", async ({ page }) => {
   expect(count).toBe("0");
   const imported = await sql("SELECT 1 FROM expense WHERE household_id = $1 AND import_key IS NOT NULL", [householdId]);
   expect(imported.rowCount).toBe(2);
+});
+
+test("removing the household's Enable Banking application asks for the set-up again", async ({ page }) => {
+  await page.goto("/budget");
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await confirmDialog(page);
+  await expect(page.getByRole("button", { name: "Set up bank connections" })).toBeVisible();
+  const gone = await sql("SELECT 1 FROM bank_credential WHERE household_id = $1", [householdId]);
+  expect(gone.rowCount).toBe(0);
 });

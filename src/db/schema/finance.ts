@@ -334,6 +334,22 @@ export const bankTransaction = pgTable(
   ],
 );
 
+// A household's own Enable Banking application (lib/enable-banking.ts): its id, and its private key
+// encrypted with BANK_CREDENTIALS_SECRET (lib/secret-box.ts), so a copy of the database alone can't
+// read anyone's bank. One per household, set by the owner on Finances; without it, no bank connections.
+export const bankCredential = pgTable("bank_credential", {
+  householdId: uuid("household_id")
+    .primaryKey()
+    .references(() => household.id, { onDelete: "cascade" }),
+  appId: varchar("app_id", { length: 100 }).notNull(),
+  /** The application's name at Enable Banking, shown on Finances. */
+  appName: varchar("app_name", { length: 200 }).notNull(),
+  /** AES-256-GCM: "v1.<iv>.<tag>.<ciphertext>", base64url. */
+  privateKeyEncrypted: text("private_key_encrypted").notNull(),
+  createdByUserId: text("created_by_user_id").references(() => user.id, { onDelete: "set null" }),
+  ...timestamps,
+});
+
 // ── Goals ────────────────────────────────────────────────────────────────────
 
 export const goal = pgTable(

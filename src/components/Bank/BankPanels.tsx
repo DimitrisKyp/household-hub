@@ -191,32 +191,31 @@ type ConnectPanelProps = {
  * application's name with Change and Remove.
  */
 export function ConnectBankPanel({ t, banks, failed, appName, callbackUrl }: ConnectPanelProps) {
-  if (!appName) {
-    return (
-      <Panel title={t("connect.title")} subtitle={t("connect.subtitle")}>
-        <BankSetup callbackUrl={callbackUrl} appName={null} />
-      </Panel>
-    );
-  }
   return (
     <Panel title={t("connect.title")} subtitle={t("connect.subtitle")}>
-      {failed ? (
-        <p role="alert" className="text-sm text-rose-200">
-          {t("connect.listFailed")}
-        </p>
-      ) : (
-        <ul className="flex flex-wrap gap-2">
-          {banks.map(name => (
-            <li key={name}>
-              <a href={connectHref(name)} className={buttonClasses({ variant: "secondary", size: "sm" })}>
-                {name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-3 text-xs leading-5 text-slate-400">{t("connect.note")}</p>
-      <div className="border-line mt-3 border-t pt-3">
+      {appName ? (
+        <>
+          {failed ? (
+            <p role="alert" className="text-sm text-rose-200">
+              {t("connect.listFailed")}
+            </p>
+          ) : (
+            <ul className="flex flex-wrap gap-2">
+              {banks.map(name => (
+                <li key={name}>
+                  <a href={connectHref(name)} className={buttonClasses({ variant: "secondary", size: "sm" })}>
+                    {name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-xs leading-5 text-slate-400">{t("connect.note")}</p>
+        </>
+      ) : null}
+      {/* Always in this place, with or without an application: saving one re-renders the panel, and
+          BankSetup keeps its state (the "Saved" message) only if React sees the same component here. */}
+      <div className={appName ? "border-line mt-3 border-t pt-3" : ""}>
         <BankSetup callbackUrl={callbackUrl} appName={appName} />
       </div>
     </Panel>

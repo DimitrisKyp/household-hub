@@ -67,9 +67,13 @@ export default async function AccountPage() {
               <span className="mr-3 text-sm font-semibold tracking-[0.35em] text-cyan-300 uppercase">{t("eyebrow")}</span>
               {t("heading")}
             </h1>
-            <Link href="/" className={buttonClasses({ variant: "secondary", size: "pill", className: "w-fit shrink-0" })}>
-              {t("backToDashboard")}
-            </Link>
+            {/* The privacy policy and terms sit here, not under the panels: the page fits a laptop screen. */}
+            <div className="flex flex-wrap items-center gap-3">
+              <LegalLinks />
+              <Link href="/" className={buttonClasses({ variant: "secondary", size: "pill", className: "w-fit shrink-0" })}>
+                {t("backToDashboard")}
+              </Link>
+            </div>
           </div>
 
           {/* Wide screens: three columns, so the whole page fits on one screen without scrolling. */}
@@ -109,7 +113,6 @@ export default async function AccountPage() {
               <ChangePasswordForm />
             </Panel>
           </div>
-          <LegalLinks className="mt-2" />
         </main>
       </div>
     </Messages>

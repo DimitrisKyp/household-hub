@@ -38,7 +38,7 @@ test("an editor deletes their own expenses and recent ones, not someone else's o
   await expect(row("Owner's, just now").getByRole("button", { name: /^Delete/ })).toBeVisible();
   await expect(row("Owner's, two days ago").getByRole("button", { name: /^Delete/ })).toHaveCount(0);
   await expect(row("Owner's, two days ago")).toContainText("Locked");
-  await expect(page.getByText("You can delete expenses you added")).toBeVisible();
+  await expect(page.getByText("You can change or delete expenses you added")).toBeVisible();
 
   // The window can close while the page is open: the server checks again and says why.
   await sql(`UPDATE expense SET created_at = now() - interval '25 hours' WHERE title = 'Owner''s, just now'`);

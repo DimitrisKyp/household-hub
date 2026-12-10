@@ -52,5 +52,12 @@
   "hidePassword": "Απόκρυψη κωδικού",
   "confirm": {
     "cancel": "Ακύρωση"
+  },
+  "legal": {
+    "label": "Νομικά",
+    "privacy": "Πολιτική απορρήτου",
+    "terms": "Όροι χρήσης",
+    "updated": "Τελευταία ενημέρωση: {date}",
+    "home": "Επιστροφή στο Household Hub"
   }
 }

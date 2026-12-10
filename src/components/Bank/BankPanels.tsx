@@ -2,6 +2,7 @@
 // waiting for review, and connecting a bank. Server Components; the buttons are client ones.
 import Link from "next/link";
 import BankReview from "@/components/Bank/BankReview";
+import ClearBankQuery from "@/components/Bank/ClearBankQuery";
 import RemoveBankButton from "@/components/Bank/RemoveBankButton";
 import Panel from "@/components/Panel";
 import Badge from "@/components/ui/Badge";
@@ -42,6 +43,7 @@ export function BankNotices({ query, t }: { query: Record<string, string | strin
     return (
       <p role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/5 px-4 py-3 text-sm text-rose-200">
         {t(`problems.${problem}`)}
+        <ClearBankQuery />
       </p>
     );
   }
@@ -49,6 +51,7 @@ export function BankNotices({ query, t }: { query: Record<string, string | strin
     return (
       <p role="status" className="rounded-xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-sm text-emerald-200">
         {t("connected", { count: connected })}
+        <ClearBankQuery />
       </p>
     );
   }

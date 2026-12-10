@@ -84,7 +84,10 @@ npm run db:start     # start the database (needed after every computer restart)
 npm run dev          # start the website
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [https://localhost:3000](https://localhost:3000). The site runs on HTTPS (banks only send people back to a secure
+address). The first `npm run dev` creates a certificate for localhost in `certificates/` (not committed)
+and asks Windows to trust it; accept the prompt. If creating it fails behind antivirus (Kaspersky), run
+`$env:NODE_USE_SYSTEM_CA = "1"` in that terminal first.
 
 The first time, choose **Create an account**. Signing up creates your household and makes you
 its **owner**. Every page except sign-in and sign-up requires you to be signed in.
@@ -113,7 +116,7 @@ the chosen number of days before), then one email per person with what they got.
 once, so running the job again, or a day late, is harmless.
 
 To run it locally, set `CRON_SECRET` in `.env.local` and call it with the secret:
-`curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/reminders`. Without
+`curl -H "Authorization: Bearer $CRON_SECRET" https://localhost:3000/api/cron/reminders`. Without
 `SMTP_URL` the emails are printed in the `npm run dev` terminal.
 
 ## Email
@@ -134,7 +137,7 @@ To run it locally, set `CRON_SECRET` in `.env.local` and call it with the secret
   `SMTP_URL=smtps://resend:<API key>@smtp.resend.com:2465`.
 
 `.env.local` also holds `BETTER_AUTH_SECRET` (signs login sessions; keep it secret) and
-`BETTER_AUTH_URL` (the site's address, `http://localhost:3000`).
+`BETTER_AUTH_URL` (the site's address, `https://localhost:3000`).
 
 If the app shows `ECONNREFUSED ... 5433` errors, the database isn't running. Run
 `npm run db:start`.
@@ -153,8 +156,8 @@ If the app shows `ECONNREFUSED ... 5433` errors, the database isn't running. Run
    **Publish app** when everyone should (the `email`, `profile` and `openid` scopes need no review).
 3. **Clients → Create client** (or **Credentials → Create credentials → OAuth client ID**):
    type **Web application**, then:
-   - **Authorized JavaScript origins:** `http://localhost:3000`
-   - **Authorized redirect URIs:** `http://localhost:3000/api/auth/callback/google`
+   - **Authorized JavaScript origins:** `https://localhost:3000`
+   - **Authorized redirect URIs:** `https://localhost:3000/api/auth/callback/google`
 4. Copy the **Client ID** and **Client secret** into `.env.local` as `GOOGLE_CLIENT_ID` and
    `GOOGLE_CLIENT_SECRET`, and restart `npm run dev`.
 
@@ -285,7 +288,8 @@ months" adds the rest. Balances are on the dashboard too.
 - **Setting it up:** sign up at enablebanking.com, then Control Panel → Applications → register a
   **production** application (the key can be generated in the browser; keep the `.pem` it downloads).
   Add the redirect URL `<BETTER_AUTH_URL>/api/bank/callback` (`https://nestestia.com/api/bank/callback`
-  on the live site). The application starts "Inactive": "Activate by linking accounts" links your own
+  on the live site, `https://localhost:3000/api/bank/callback` locally). The application starts
+  "Inactive": "Activate by linking accounts" links your own
   accounts (log in at Piraeus / Alpha Bank there), and it becomes active in **restricted** mode, which
   is free and reads only those linked accounts. Then set `ENABLE_BANKING_APP_ID` (the application id)
   and `ENABLE_BANKING_PRIVATE_KEY` (the `.pem`'s contents) and restart. Without them Finances only
@@ -320,6 +324,18 @@ SVG (`src/lib/services/avatars.ts`). Photos are stored in the database (table `u
 file store. `/api/avatar/<user id>?v=<version>` serves a photo to its owner and the members of their
 household only, and is cached by the browser until the photo changes. Without an uploaded photo, the
 top bar shows the Google profile picture, or the person's initials.
+
+## Privacy policy and terms
+
+`/privacy` and `/terms` are public pages (no sign-in), linked under the sign-in and sign-up pages, in
+the sign-up form and at the bottom of the Account page; there is no menu item. The texts are in
+`src/components/Legal/PrivacyPolicy.tsx` and `TermsOfUse.tsx`, in English and Greek side by side; the
+operator's name and contact email and the "Last updated" date are in `LegalDocument.tsx`.
+
+- **Keep them true to the code:** a new kind of data stored, a new outside service (email, AI, banks,
+  hosting), or a new cookie means updating both languages and `LEGAL_UPDATED`.
+- **Deleting an account** has no button yet: people ask by email, and the policy promises it within
+  30 days.
 
 ## Database commands
 

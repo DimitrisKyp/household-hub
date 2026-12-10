@@ -52,5 +52,12 @@
   "hidePassword": "Hide password",
   "confirm": {
     "cancel": "Cancel"
+  },
+  "legal": {
+    "label": "Legal",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "updated": "Last updated {date}",
+    "home": "Back to Household Hub"
   }
 }

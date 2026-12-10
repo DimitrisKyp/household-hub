@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ChangePasswordForm from "@/components/Account/ChangePasswordForm";
 import HouseholdSettingsForm from "@/components/Account/HouseholdSettingsForm";
+import LegalLinks from "@/components/Legal/LegalLinks";
 import LanguageForm from "@/components/Account/LanguageForm";
 import PhotoForm from "@/components/Account/PhotoForm";
 import ProfileForm from "@/components/Account/ProfileForm";
@@ -108,6 +109,7 @@ export default async function AccountPage() {
               <ChangePasswordForm />
             </Panel>
           </div>
+          <LegalLinks className="mt-2" />
         </main>
       </div>
     </Messages>

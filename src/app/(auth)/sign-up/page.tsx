@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import GoogleSignIn from "@/components/Auth/GoogleSignIn";
 import SignUpForm from "@/components/Auth/SignUpForm";
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SignUpPage() {
   if (await getSession()) redirect("/");
-  const t = await getTranslations("auth");
+  const [t, common] = await Promise.all([getTranslations("auth"), getTranslations("common")]);
 
   return (
     <Messages namespaces={["auth"]}>
@@ -22,6 +23,16 @@ export default async function SignUpPage() {
       <p className="mt-1 mb-6 text-sm text-slate-400">{t("signUpPage.intro")}</p>
       {googleSignInEnabled ? <GoogleSignIn /> : null}
       <SignUpForm />
+      <p className="mt-4 text-center text-xs text-slate-400">
+        {t("signUpPage.legal")}{" "}
+        <Link href="/terms" className="text-cyan-300 hover:text-cyan-200">
+          {common("legal.terms")}
+        </Link>
+        {" · "}
+        <Link href="/privacy" className="text-cyan-300 hover:text-cyan-200">
+          {common("legal.privacy")}
+        </Link>
+      </p>
     </Messages>
   );
 }

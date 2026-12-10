@@ -16,6 +16,8 @@ const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/invite",
+  "/privacy",
+  "/terms",
   // Files for search engines, share previews and "add to home screen".
   "/robots.txt",
   "/sitemap.xml",

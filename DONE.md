@@ -91,6 +91,10 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ## Features
 
+- [x] **Edit expenses:** "Edit" on a Transactions row changes a saved expense's description,
+      amount, date, category or payer, under the same rule as Delete. (0f61433)
+- [x] **Privacy policy and terms:** `/privacy` and `/terms` in English and Greek, public, linked
+      under the sign-in pages, in the sign-up form and on the Account page. (4e5e241)
 - [x] **Finances = income + bank:** "What you own" (assets, net worth) is gone, replaced by the
       connected banks' balances; the Bank page moved into Finances (`/bank` redirects there). The
       Excel export has a "Bank accounts" sheet instead of "Assets". Migration 0014 drops the `asset`

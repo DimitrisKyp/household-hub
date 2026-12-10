@@ -19,9 +19,8 @@ Live at https://nestestia.com on Vercel + Supabase (DEPLOYMENT.md).
 - [ ] **Bank connections live** (the code is done: README, "Connected banks"): register a production
       application at enablebanking.com with the redirect URL `https://nestestia.com/api/bank/callback`,
       link your Piraeus and Alpha Bank accounts in its Control Panel (restricted mode, free), and check
-      both banks appear on the Finances page's list. Then apply migrations `0013_bank_connections` and `0014_drop_assets` to
-      the production database (0014 deletes the old "What you own" entries for good), set `ENABLE_BANKING_APP_ID` and `ENABLE_BANKING_PRIVATE_KEY` in Vercel, and
-      deploy. Locally the same two variables in `.env.local`, and add the redirect URL
+      both banks appear on the Finances page's list. Then set `ENABLE_BANKING_APP_ID` and
+      `ENABLE_BANKING_PRIVATE_KEY` in Vercel and deploy (merge PR #10); the migrations are already in production. Locally the same two variables in `.env.local`, and add the redirect URL
       `https://localhost:3000/api/bank/callback` too (`npm run dev` now serves HTTPS).
 - [ ] Create mobile app with the same server/database
 

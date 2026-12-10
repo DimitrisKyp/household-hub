@@ -4,6 +4,8 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ## Live site
 
+- [x] Migrations `0013_bank_connections` and `0014_drop_assets` are applied to the production
+      database (bank tables created; the `asset` table and its 2 rows dropped, without a backup). (5a2d77d)
 - [x] Migration `0012_user_avatar` is applied to the production database (profile photos).
 - [x] Migration `0011_expense_import_key` is applied to the production database
       (`expense.import_key`, for the statement import).

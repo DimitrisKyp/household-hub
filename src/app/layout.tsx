@@ -35,6 +35,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: SITE_NAME,
     description,
     applicationName: SITE_NAME,
+    // Added to an iPhone's home screen, it opens full screen, like an app, under this name.
+    appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
     openGraph: { type: "website", siteName: SITE_NAME, title: SITE_NAME, description, locale: OG_LOCALES[locale] },
     twitter: { card: "summary_large_image", title: SITE_NAME, description },
   };

@@ -105,7 +105,7 @@ export default function PhotoForm({ name, photoUrl, uploaded }: PhotoFormProps) 
                 if (file) upload(file);
               }}
             />
-            <Button variant="secondary" size="xs" pending={pending} onClick={() => input.current?.click()}>
+            <Button variant="secondary" size="xs" pending={pending} data-needs-connection onClick={() => input.current?.click()}>
               {pending ? t("photo.uploading") : uploaded ? t("photo.change") : t("photo.choose")}
             </Button>
             {uploaded ? (
@@ -113,6 +113,7 @@ export default function PhotoForm({ name, photoUrl, uploaded }: PhotoFormProps) 
                 variant="secondary"
                 size="xs"
                 disabled={pending}
+                data-needs-connection
                 onClick={() => startTransition(async () => setState(await removePhotoAction()))}
               >
                 {t("photo.remove")}

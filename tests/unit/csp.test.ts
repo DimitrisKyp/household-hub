@@ -11,6 +11,7 @@ describe("contentSecurityPolicy", () => {
     expect(policy["style-src"]).not.toContain("unsafe-inline");
     expect(policy["frame-ancestors"]).toBe("frame-ancestors 'none'");
     expect(policy["object-src"]).toBe("object-src 'none'");
+    expect(policy["worker-src"]).toBe("worker-src 'self'");
     expect(policy["upgrade-insecure-requests"]).toBeDefined();
   });
 

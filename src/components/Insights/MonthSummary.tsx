@@ -167,7 +167,7 @@ export default function MonthSummary({
           </button>
         </form>
         {canStart ? (
-          <Button type="button" size="sm" className="h-10 py-0" onClick={write} pending={busy} disabled={busy}>
+          <Button type="button" size="sm" className="h-10 py-0" data-needs-connection onClick={write} pending={busy} disabled={busy}>
             {busy ? t("aiSummary.writingButton") : summary ? t("aiSummary.rewrite") : t("aiSummary.write", { month: monthLabel })}
           </Button>
         ) : null}

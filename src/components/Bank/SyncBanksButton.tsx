@@ -21,7 +21,7 @@ export default function SyncBanksButton() {
 
   return (
     <div className="flex flex-col items-start gap-1 md:items-end">
-      <Button variant="secondary" size="pill" onClick={sync} pending={pending}>
+      <Button variant="secondary" size="pill" data-needs-connection onClick={sync} pending={pending}>
         {t("sync.button")}
       </Button>
       <p role="status" className={`text-xs ${message?.error ? "text-rose-300" : "text-slate-400"}`}>

@@ -47,5 +47,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Skip API routes, Next.js internals and static files.
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|sw.js|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
 };

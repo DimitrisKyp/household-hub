@@ -331,6 +331,23 @@ file store. `/api/avatar/<user id>?v=<version>` serves a photo to its owner and 
 household only, and is cached by the browser until the photo changes. Without an uploaded photo, the
 top bar shows the Google profile picture, or the person's initials.
 
+## Offline
+
+Without a connection the app still opens, view only, with each main page as it was last loaded. A
+bar at the top says so and when the page was saved; everything that needs the server is greyed out.
+When the server answers again, the live page comes back by itself.
+
+- `public/sw.js` is the service worker. It saves the pages (HTML), the alerts and photos, and the
+  scripts and styles they need: when the app opens, when a page is visited, and after a change. It
+  runs in production builds only (`npm run build`, then `npm start`), not with `npm run dev`.
+- Only the pages in its `PAGES` list are saved, without filters or later pages of a list. Add new
+  main pages there.
+- `src/components/Offline/OfflineSupport.tsx` shows the bar and stops changes: every form, and
+  controls marked `data-needs-connection`. Mark a new button that calls the server without a form.
+- Signing out deletes the saved pages. A device signed out from elsewhere keeps them until it's next
+  online.
+- Tested in `e2e/offline.spec.ts`.
+
 ## Privacy policy and terms
 
 `/privacy` and `/terms` are public pages (no sign-in), linked under the sign-in and sign-up pages, in

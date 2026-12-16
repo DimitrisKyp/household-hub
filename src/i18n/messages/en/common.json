@@ -54,6 +54,12 @@
   "confirm": {
     "cancel": "Cancel"
   },
+  "offline": {
+    "title": "You're offline.",
+    "savedAt": "View only. Showing what was saved on {time}.",
+    "viewOnly": "View only, until you're connected again.",
+    "blocked": "This needs a connection, so nothing was changed."
+  },
   "legal": {
     "label": "Legal",
     "privacy": "Privacy policy",

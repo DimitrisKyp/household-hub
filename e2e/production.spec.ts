@@ -31,6 +31,14 @@ test.describe("signed out", () => {
     expect(image.headers()["content-type"]).toBe("image/png");
     const manifest = await (await request.get("/manifest.webmanifest")).json();
     expect(manifest).toMatchObject({ name: "Household Hub", display: "standalone" });
+
+    // The home-screen icons load without signing in (iPhones ask for theirs without the session).
+    const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
+    for (const path of [appleIcon ?? "", "/icon-192.png", "/icon-512.png"]) {
+      const icon = await request.get(path);
+      expect(icon.headers()["content-type"]).toBe("image/png");
+    }
+    await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Household Hub");
   });
 });
 

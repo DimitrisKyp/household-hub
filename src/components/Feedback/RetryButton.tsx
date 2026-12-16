@@ -11,7 +11,7 @@ export default function RetryButton({ children }: { children?: ReactNode }) {
   const [pending, startTransition] = useTransition();
   const t = useTranslations("errors");
   return (
-    <Button pending={pending} onClick={() => startTransition(() => router.refresh())} variant="secondary" size="xs">
+    <Button pending={pending} data-needs-connection onClick={() => startTransition(() => router.refresh())} variant="secondary" size="xs">
       {children ?? t("tryAgain")}
     </Button>
   );

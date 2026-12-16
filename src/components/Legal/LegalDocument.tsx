@@ -12,7 +12,7 @@ export const OPERATOR = {
 };
 
 /** Change this whenever either text changes. */
-export const LEGAL_UPDATED = new Date("2026-12-10T00:00:00Z");
+export const LEGAL_UPDATED = new Date("2026-12-16T00:00:00Z");
 
 export function LegalTitle({ title, updated }: { title: string; updated: string }) {
   return (

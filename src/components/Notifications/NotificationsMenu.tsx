@@ -204,6 +204,7 @@ export default function NotificationsMenu({ unreadCount = 0 }: { unreadCount?: n
             {unread > 0 && Array.isArray(items) ? (
               <button
                 type="button"
+                data-needs-connection
                 onClick={markAllRead}
                 disabled={pending}
                 aria-busy={pending || undefined}

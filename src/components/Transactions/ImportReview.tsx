@@ -309,11 +309,24 @@ export default function ImportReview({
         </p>
         <div className="flex flex-wrap gap-2">
           {dismissAction ? (
-            <Button variant="secondary" onClick={dismiss} size="sm" pending={dismissing} disabled={!selected.length || importing}>
+            <Button
+              variant="secondary"
+              data-needs-connection
+              onClick={dismiss}
+              size="sm"
+              pending={dismissing}
+              disabled={!selected.length || importing}
+            >
               {t("import.dismiss", { count: selected.length })}
             </Button>
           ) : null}
-          <Button onClick={submit} size="sm" pending={importing} disabled={!selected.length || missingCategory > 0 || dismissing}>
+          <Button
+            data-needs-connection
+            onClick={submit}
+            size="sm"
+            pending={importing}
+            disabled={!selected.length || missingCategory > 0 || dismissing}
+          >
             {t("import.submit", { count: selected.length })}
           </Button>
         </div>

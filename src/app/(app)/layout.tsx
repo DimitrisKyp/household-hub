@@ -4,6 +4,7 @@
 // from page to page.
 import AssistantLauncher from "@/components/Assistant/AssistantLauncher";
 import LiveUpdates from "@/components/LiveUpdates";
+import OfflineSupport from "@/components/Offline/OfflineSupport";
 import SideNav, { MobileNav } from "@/components/SideNav";
 import TopBar from "@/components/TopBar";
 import { ConfirmProvider } from "@/components/ui/ConfirmProvider";
@@ -58,6 +59,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </div>
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <OfflineSupport />
         <header className="relative z-30 shrink-0 px-3 pt-3 text-white md:px-6">
           <Messages namespaces={["notifications"]}>
             <div className="flex items-center gap-2">

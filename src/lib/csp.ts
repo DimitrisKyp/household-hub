@@ -22,6 +22,8 @@ export function contentSecurityPolicy(nonce: string, { dev = false } = {}) {
     "img-src 'self' blob: data:",
     "font-src 'self'",
     "connect-src 'self'",
+    // The service worker (public/sw.js). Without this, script-src applies, which wants a nonce.
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

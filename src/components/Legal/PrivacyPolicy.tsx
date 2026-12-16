@@ -120,11 +120,15 @@ function PrivacyEn() {
         </P>
       </Section>
 
-      <Section title="5. Cookies">
+      <Section title="5. Cookies and data on your device">
         <P>
           We use only cookies that the app needs to work, so we don&apos;t ask for consent to them: the sign-in (session) cookie, your
           language and theme, and a short-lived cookie that protects a bank login while you are at the bank. There are no advertising,
           analytics or tracking cookies.
+        </P>
+        <P>
+          So that the app opens without a connection, your browser keeps a copy of the main pages as you last loaded them, on your device
+          only. Signing out deletes it.
         </P>
       </Section>
 
@@ -303,11 +307,15 @@ function PrivacyEl() {
         </P>
       </Section>
 
-      <Section title="5. Cookies">
+      <Section title="5. Cookies και δεδομένα στη συσκευή σας">
         <P>
           Χρησιμοποιούμε μόνο cookies απαραίτητα για τη λειτουργία της εφαρμογής, γι&apos; αυτό δεν ζητάμε συγκατάθεση: το cookie σύνδεσης,
           τη γλώσσα και το θέμα σας, και ένα cookie μικρής διάρκειας που προστατεύει τη σύνδεση με την τράπεζα όσο βρίσκεστε στον ιστότοπό
           της. Δεν υπάρχουν cookies διαφήμισης, στατιστικών ή παρακολούθησης.
+        </P>
+        <P>
+          Για να ανοίγει η εφαρμογή χωρίς σύνδεση, ο περιηγητής σας κρατά ένα αντίγραφο των βασικών σελίδων όπως τις φορτώσατε τελευταία
+          φορά, μόνο στη συσκευή σας. Διαγράφεται όταν αποσυνδεθείτε.
         </P>
       </Section>
 

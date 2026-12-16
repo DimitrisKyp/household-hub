@@ -25,6 +25,7 @@ export default function RemoveBankButton({ id, bankName }: { id: string; bankNam
     <div>
       <button
         type="button"
+        data-needs-connection
         onClick={remove}
         disabled={pending}
         aria-busy={pending || undefined}

@@ -26,6 +26,8 @@ export default defineConfig({
     // "chromium" is the full browser in its new headless mode, like Edge locally (Playwright's default
     // on CI would be the stripped-down "headless shell").
     channel: process.env.E2E_BROWSER_CHANNEL ?? (CI ? "chromium" : "msedge"),
+    // The service worker saves pages in the background; only e2e/offline.spec.ts is about that.
+    serviceWorkers: "block",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

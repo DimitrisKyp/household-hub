@@ -61,6 +61,7 @@ export default function BankSetup({ callbackUrl, appName }: BankSetupProps) {
           <span aria-hidden="true">·</span>
           <button
             type="button"
+            data-needs-connection
             onClick={remove}
             disabled={removing}
             aria-busy={removing || undefined}

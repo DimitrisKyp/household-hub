@@ -272,7 +272,7 @@ function ColumnsEditor({
         )}
       </div>
       {split ? null : <p className="mt-2 text-xs text-slate-400">{t("import.mapping.signHint")}</p>}
-      <Button variant="secondary" size="sm" className="mt-3" pending={reading} onClick={() => onApply(draft)}>
+      <Button variant="secondary" size="sm" className="mt-3" pending={reading} data-needs-connection onClick={() => onApply(draft)}>
         {t("import.mapping.apply")}
       </Button>
     </details>

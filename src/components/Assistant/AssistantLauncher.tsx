@@ -5,6 +5,7 @@
 // conversation carries on from page to page.
 import dynamic from "next/dynamic";
 import { useId, useRef, useState } from "react";
+import { useOffline } from "@/hooks/useOffline";
 import { useTranslations } from "@/i18n/client";
 import type { AssistantPanelProps } from "@/components/Assistant/AssistantPanel";
 
@@ -19,11 +20,15 @@ export default function AssistantLauncher(props: Props) {
   const [opened, setOpened] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const offline = useOffline();
 
   function close() {
     setOpen(false);
     button.current?.focus();
   }
+
+  // It can't answer offline, and its window may not be downloaded. Once opened it stays, to read.
+  if (offline && !opened) return null;
 
   return (
     <>

@@ -19,7 +19,7 @@ export default function LanguageForm({ locale, options }: LanguageFormProps) {
   const t = useTranslations("account");
 
   return (
-    <form ref={form} action={formAction}>
+    <form ref={form} action={formAction} data-needs-connection>
       {/* Saved as soon as it's picked: the progress bar shows while it is. */}
       {pending ? <PendingSignal /> : null}
       <fieldset disabled={pending}>

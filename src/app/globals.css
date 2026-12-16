@@ -195,6 +195,12 @@ textarea:focus-visible {
   }
 }
 
+/* Offline (components/Offline/OfflineSupport.tsx): what needs the server looks switched off. */
+html[data-offline] :is(button[type="submit"], [data-needs-connection]) {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 /* ── Loading indicators ────────────────────────────────────── */
 /* Only transform and opacity move: the browser animates those without re-laying out the page. */
 

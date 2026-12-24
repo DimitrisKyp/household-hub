@@ -411,9 +411,11 @@ export async function saveBillReminder(
   authorize(ctx.subject, "bill.manage");
   const bill = await findBill(ctx.householdId, itemId);
   if (!bill) return notFound("errors.billGone");
+  const previousDueDate = nextDueDate(bill);
 
   if (remove) {
     await db.update(recurringItem).set({ dueOn: null, paidThrough: null }).where(eq(recurringItem.id, bill.id));
+    await clearReminderAlerts(ctx.householdId, "bill", bill.id, previousDueDate);
     await refreshReminderPages(ctx);
     return ok({ title: bill.title, removed: true });
   }
@@ -429,6 +431,8 @@ export async function saveBillReminder(
     .update(recurringItem)
     .set({ dueOn: parsed.data.dueOn, paidThrough: null, remindDaysBefore: parsed.data.remindDaysBefore, memberUserId: payerUserId })
     .where(eq(recurringItem.id, bill.id));
+  // It's no longer due on the old date, so alerts about that date are out of date.
+  if (previousDueDate !== parsed.data.dueOn) await clearReminderAlerts(ctx.householdId, "bill", bill.id, previousDueDate);
   await refreshReminderPages(ctx);
   return ok({ title: bill.title, removed: false });
 }
@@ -436,7 +440,8 @@ export async function saveBillReminder(
 /**
  * Marks the bill's next due date as paid; with logExpense, also adds it as today's expense (both or
  * neither, in one transaction). `shownDueDate` is the date the page showed: if someone else just
- * paid it, this doesn't skip ahead and pay the next one too.
+ * paid it, this doesn't skip ahead and pay the next one too. Two people at the same moment: only
+ * the first one's payment counts, so the expense isn't logged twice.
  */
 export async function markBillPaid(
   ctx: ServiceContext,
@@ -452,8 +457,20 @@ export async function markBillPaid(
   const today = todayIn(ctx.timezone);
   // The category to log the expense under; null when not logging (or the bill has no category).
   const logCategoryId = logExpense ? bill.categoryId : null;
-  await db.transaction(async tx => {
-    await tx.update(recurringItem).set({ paidThrough: dueDate }).where(eq(recurringItem.id, bill.id));
+  const paid = await db.transaction(async tx => {
+    // Only if the schedule is still as read above (the WHERE re-checks it, once any other change has finished).
+    const updated = await tx
+      .update(recurringItem)
+      .set({ paidThrough: dueDate })
+      .where(
+        and(
+          eq(recurringItem.id, bill.id),
+          sql`${recurringItem.dueOn} is not distinct from ${bill.dueOn}`,
+          sql`${recurringItem.paidThrough} is not distinct from ${bill.paidThrough}`,
+        ),
+      )
+      .returning({ id: recurringItem.id });
+    if (!updated.length) return false;
     if (logCategoryId) {
       await tx.insert(expense).values({
         householdId: ctx.householdId,
@@ -465,7 +482,9 @@ export async function markBillPaid(
         createdByUserId: ctx.user.id,
       });
     }
+    return true;
   });
+  if (!paid) return notFound("errors.alreadyPaid");
   await clearReminderAlerts(ctx.householdId, "bill", bill.id, dueDate);
   if (logCategoryId) {
     try {

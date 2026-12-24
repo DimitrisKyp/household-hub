@@ -64,8 +64,9 @@ If the release adds a migration (a new file in `drizzle/`), run `npm run db:migr
 session pooler (Supabase, step 3) **before** merging, so the new code doesn't meet old tables.
 
 How the app copes with serverless hosting: live updates reconnect every few minutes (Vercel ends long
-requests; the browser catches up by itself), the sign-in attempt limits and the markets cache are per
-copy of the app, and Vercel keeps logs only briefly.
+requests; the browser catches up by itself), the sign-in attempt limits are counted in the database
+(table `rate_limit`) so every copy of the app shares them, the markets cache is per copy, and Vercel
+keeps logs only briefly.
 
 ### Backups
 
@@ -213,12 +214,6 @@ to a server of our own (VPS + Coolify + own domain).
 - [ ] **Per-IP limits trust the first `X-Forwarded-For` entry** (`src/lib/request.ts`). Fine on
       Vercel and behind Traefik (both replace the header); behind a proxy that appends to it instead,
       the client could fake its address. Check which one the real server's proxy does.
-
-### Fine for one server, revisit if the app grows
-
-- [ ] The limit of one email per address per minute and the sign-in / password attempt limits
-      (`src/lib/throttle.ts`) are kept in server memory. It resets on restart and isn't shared if the app ever runs on more than one server.
-      Move it to Redis or the database then.
 
 ### Scheduled jobs
 

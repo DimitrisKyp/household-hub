@@ -34,7 +34,7 @@ export function sql<Row extends QueryResultRow = Record<string, unknown>>(text: 
 /** Removes every row from every table, then creates the three test accounts (email confirmed). */
 export async function resetDatabase() {
   // Everything else references "user" or household, so CASCADE empties the whole schema.
-  await sql(`TRUNCATE "user", household, verification CASCADE`);
+  await sql(`TRUNCATE "user", household, verification, rate_limit CASCADE`);
   const hash = await hashPassword(PASSWORD);
   for (const user of Object.values(USERS)) {
     const id = randomUUID();

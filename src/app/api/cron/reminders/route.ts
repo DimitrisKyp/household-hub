@@ -4,6 +4,7 @@
 // Vercel sends that header by itself when the CRON_SECRET environment variable is set.
 import { timingSafeEqual } from "node:crypto";
 import { runDueReminders } from "@/lib/services/reminders";
+import { deleteEndedLimits } from "@/lib/services/rate-limits";
 
 // Sending the emails can take a while with many households.
 export const maxDuration = 60;
@@ -20,5 +21,7 @@ export async function GET(request: Request) {
   if (!authorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const result = await runDueReminders();
   console.log(JSON.stringify({ event: "reminders_sent", ...result }));
+  // Housekeeping, once a day: the reminders are out either way.
+  await deleteEndedLimits().catch(error => console.error("Deleting ended rate limits failed", error));
   return Response.json(result, { headers: { "Cache-Control": "no-store" } });
 }

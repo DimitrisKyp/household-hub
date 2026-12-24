@@ -11,7 +11,8 @@ import { getTranslations } from "@/i18n/server";
 import { EMAIL_COOLDOWN_MS, EMAIL_PATTERN, field, passwordField, type FormState } from "@/lib/forms";
 import { breachedPasswordError, translatedPasswordErrors } from "@/lib/password-errors";
 import { clientIp } from "@/lib/request";
-import { blockedFor, clearAttempts, countAttempt, isTooSoon, LIMITS, tooManyMessage, withMinimumDuration } from "@/lib/throttle";
+import { clearAttempts, isTooSoon, refundAttempt, takeAttempt } from "@/lib/services/rate-limits";
+import { LIMITS, tooManyMessage, withMinimumDuration } from "@/lib/throttle";
 
 export type PasswordResetRequestState = FormState<{ email: string }> & { sent?: boolean };
 export type ResetPasswordState = FormState & { linkInvalid?: boolean };
@@ -27,11 +28,9 @@ export async function requestPasswordResetAction(
   if (!EMAIL_PATTERN.test(values.email)) {
     return { values, errors: { email: t("errors.emailInvalid") } };
   }
-  const ipKey = `reset-request:${await clientIp()}`;
-  const wait = blockedFor(ipKey, LIMITS.resetRequestPerIp);
+  const wait = await takeAttempt(`reset-request:${await clientIp()}`, LIMITS.resetRequestPerIp);
   if (wait) return { values, error: tooManyMessage(wait, t) };
-  countAttempt(ipKey, LIMITS.resetRequestPerIp);
-  if (isTooSoon(`reset:${values.email}`, EMAIL_COOLDOWN_MS)) {
+  if (await isTooSoon(`reset:${values.email}`, EMAIL_COOLDOWN_MS)) {
     return { values, error: t("errors.justSent") };
   }
 
@@ -55,10 +54,8 @@ export async function resetPasswordAction(_previousState: ResetPasswordState, fo
   if (!token) return { error: t("errors.resetLinkInvalid"), linkInvalid: true };
   if (Object.keys(errors).length) return { errors };
 
-  const ipKey = `reset:${await clientIp()}`;
-  const wait = blockedFor(ipKey, LIMITS.resetPerIp);
+  const wait = await takeAttempt(`reset:${await clientIp()}`, LIMITS.resetPerIp);
   if (wait) return { error: tooManyMessage(wait, t) };
-  countAttempt(ipKey, LIMITS.resetPerIp);
   const breached = await breachedPasswordError(t, password);
   if (breached) return { errors: { password: breached } };
 
@@ -91,12 +88,12 @@ export async function changePasswordAction(_previousState: ChangePasswordState, 
   }
   if (Object.keys(errors).length) return { errors, signOutOthers };
 
-  // Guessing the current password on an unlocked device is limited too.
-  const userKey = `change-password:${user.id}`;
-  const wait = blockedFor(userKey, LIMITS.changePasswordPerUser);
-  if (wait) return { error: tooManyMessage(wait, t), signOutOthers };
   const breached = await breachedPasswordError(t, newPassword);
   if (breached) return { errors: { newPassword: breached }, signOutOthers };
+  // Guessing the current password on an unlocked device is limited too (only wrong ones add up).
+  const userKey = `change-password:${user.id}`;
+  const wait = await takeAttempt(userKey, LIMITS.changePasswordPerUser);
+  if (wait) return { error: tooManyMessage(wait, t), signOutOthers };
 
   try {
     // With revokeOtherSessions, every session is deleted and this browser gets a new one.
@@ -106,14 +103,14 @@ export async function changePasswordAction(_previousState: ChangePasswordState, 
     });
   } catch (error) {
     if (error instanceof APIError && error.body?.code === "INVALID_PASSWORD") {
-      countAttempt(userKey, LIMITS.changePasswordPerUser);
       return { errors: { currentPassword: t("errors.currentPasswordWrong") }, signOutOthers };
     }
     console.error("Changing password failed", error);
+    await refundAttempt(userKey);
     return { error: t("errors.changeFailed"), signOutOthers };
   }
 
-  clearAttempts(userKey);
+  await clearAttempts(userKey);
   try {
     await sendPasswordChangedEmail({ to: user.email, name: user.name, url: siteUrl("/forgot-password") });
   } catch (error) {

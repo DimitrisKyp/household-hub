@@ -28,7 +28,7 @@ import { todayIn } from "@/lib/format";
 import { authorize, firstOpenDay } from "@/lib/policy";
 import { SITE_URL } from "@/lib/site";
 import { isSecretBoxConfigured, open, seal } from "@/lib/secret-box";
-import { isTooSoon } from "@/lib/throttle";
+import { isTooSoon } from "@/lib/services/rate-limits";
 import { badRequest, conflict, invalid, notFound, ok, type ServiceContext, type ServiceResult } from "@/lib/services/core";
 import { importStatement, reviewRows, type ImportResult, type PreviewRow } from "@/lib/services/statement-import";
 
@@ -448,7 +448,7 @@ export async function syncBanksNow(
   authorize(ctx.subject, "bank.sync");
   const app = await appFor(ctx.householdId);
   if (!app) return conflict("errors.notSetUp");
-  if (isTooSoon(`bank-sync:${ctx.householdId}`, SYNC_NOW_INTERVAL_MS)) return conflict("errors.tooSoon");
+  if (await isTooSoon(`bank-sync:${ctx.householdId}`, SYNC_NOW_INTERVAL_MS)) return conflict("errors.tooSoon");
   const now = new Date();
   const connections = await db
     .select({ id: bankConnection.id })

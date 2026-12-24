@@ -51,7 +51,8 @@ function PrivacyEn() {
           </li>
           <li>
             <strong>Sign-in and security:</strong> for each signed-in device, its IP address, browser and operating system, and when it was
-            last used. You can see these on the Account page and sign out other devices.
+            last used. You can see these on the Account page and sign out other devices. To stop password guessing, we also count attempts
+            under a scrambled code made from the email or IP address, not the address itself, and delete it within about a day.
           </li>
           <li>
             <strong>Preferences:</strong> your language and colour theme.
@@ -235,7 +236,8 @@ function PrivacyEl() {
           <li>
             <strong>Σύνδεση και ασφάλεια:</strong> για κάθε συσκευή που είναι συνδεδεμένη, η διεύθυνση IP, ο φυλλομετρητής και το
             λειτουργικό σύστημα, και πότε χρησιμοποιήθηκε τελευταία φορά. Τα βλέπετε στη σελίδα Λογαριασμός, όπου μπορείτε να αποσυνδέσετε
-            άλλες συσκευές.
+            άλλες συσκευές. Για να εμποδίζουμε όσους μαντεύουν κωδικούς, μετράμε επίσης τις προσπάθειες με έναν κρυπτογραφημένο κωδικό που
+            προκύπτει από το email ή τη διεύθυνση IP, όχι με την ίδια τη διεύθυνση, και τον διαγράφουμε μέσα σε περίπου μία ημέρα.
           </li>
           <li>
             <strong>Προτιμήσεις:</strong> η γλώσσα και το θέμα χρωμάτων σας.

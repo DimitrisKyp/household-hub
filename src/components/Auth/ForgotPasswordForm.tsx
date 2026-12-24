@@ -16,9 +16,13 @@ export default function ForgotPasswordForm({ email }: { email: string }) {
     <form action={formAction} className="space-y-4" noValidate>
       <FormError message={state.error} />
       {state.sent ? (
-        <p role="status" className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-          {rich(t("forgot.sent"), { email: <span className="font-medium">{state.values?.email}</span> })}
-        </p>
+        <div
+          role="status"
+          className="space-y-1 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200"
+        >
+          <p>{rich(t("forgot.sent"), { email: <span className="font-medium">{state.values?.email}</span> })}</p>
+          <p>{t("forgot.spam")}</p>
+        </div>
       ) : null}
       <TextField
         id="email"

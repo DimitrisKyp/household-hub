@@ -6,6 +6,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { isLocale } from "@/i18n/config";
 import { getLocale, getTranslations } from "@/i18n/server";
 import type { TranslationParams } from "@/i18n/translate";
+import { logEvent } from "@/lib/telemetry";
 
 const APP_NAME = "Household Hub";
 
@@ -19,13 +20,41 @@ function getTransporter() {
 const HTML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escapeHtml = (value: unknown) => String(value).replace(/[&<>"']/g, ch => HTML_ESCAPES[ch] ?? ch);
 
-export type EmailMessage = { to: string; subject: string; text: string; html?: string };
+/** `kind` (e.g. "reset") says in the log which email failed. */
+export type EmailMessage = { to: string; subject: string; text: string; html?: string; kind?: string };
 
 /** Who a link email goes to. Without `locale` it's written in the language of the current request. */
 export type LinkEmailRecipient = { to: string; name?: string | null; url: string; locale?: string | null };
 
-/** Sends an email: { to, subject, text, html }. Throws if it can't be sent. */
-export async function sendEmail({ to, subject, text, html }: EmailMessage) {
+/** Logs a failed email as a `server_error`, without the recipient's address. */
+function logEmailFailure(error: unknown, kind: string | undefined, to: string) {
+  const details = error && typeof error === "object" ? (error as { message?: unknown; code?: unknown; responseCode?: unknown }) : undefined;
+  logEvent("server_error", {
+    source: "email",
+    email: kind,
+    // Mail servers often repeat the address in their answer.
+    message: String(details?.message ?? error)
+      .replaceAll(to, "[recipient]")
+      .slice(0, 500),
+    code: details?.code,
+    responseCode: details?.responseCode,
+  });
+}
+
+/**
+ * Sends an email: { to, subject, text, html }. Throws if it can't be sent, and logs why: Better
+ * Auth swallows the error for most of its emails, so callers can't be relied on to report it.
+ */
+export async function sendEmail(message: EmailMessage) {
+  try {
+    await deliver(message);
+  } catch (error) {
+    logEmailFailure(error, message.kind, message.to);
+    throw error;
+  }
+}
+
+async function deliver({ to, subject, text, html }: EmailMessage) {
   const smtp = getTransporter();
 
   if (!smtp) {
@@ -96,6 +125,7 @@ async function sendLinkEmail({
   const p = { app: APP_NAME, ...params };
   return sendEmail({
     to,
+    kind: key,
     subject: t(`${key}.subject`, p),
     ...linkEmail({
       lang: language,
@@ -142,6 +172,7 @@ export async function sendRemindersEmail({
   const p = { app: APP_NAME, count: reminders.length, first: reminders[0]?.title };
   return sendEmail({
     to,
+    kind: "reminders",
     subject: t("reminders.subject", p),
     ...linkEmail({
       lang: language,

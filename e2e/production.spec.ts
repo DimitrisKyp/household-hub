@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures.ts";
+import { sql } from "./helpers/db.ts";
 
 // What the page handed to navigator.sendBeacon, recorded by the init script below.
 type Beacon = { url: string; type?: string; message?: string; [field: string]: unknown };
@@ -61,6 +62,46 @@ test.describe("password guessing", () => {
     await page.getByLabel("Password", { exact: true }).fill("wrong-9");
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.locator("form").getByRole("alert")).toHaveText(/^Too many attempts. Please wait 15 minutes/);
+
+    // Kept in the database, so every copy of the app sees it, and without the address.
+    const { rows } = await sql<{ row: string }>("SELECT rate_limit::text AS row FROM rate_limit WHERE count = 9");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].row).not.toContain("guess-");
+
+    // Once the time is up, it's allowed again.
+    await sql("UPDATE rate_limit SET reset_at = now() - interval '1 second' WHERE count = 9");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill("wrong-10");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.locator("form").getByRole("alert")).toHaveText("Incorrect email or password.");
+  });
+
+  test("wrong passwords sent all at once are limited too", async ({ browser }) => {
+    // An address of its own, so the other tests' limit isn't used up.
+    const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "203.0.113.7" } });
+    try {
+      const email = `burst-${Date.now()}@e2e.test`;
+      const pages = await Promise.all(Array.from({ length: 12 }, () => context.newPage()));
+      await Promise.all(
+        pages.map(async (page, i) => {
+          await page.goto("/sign-in");
+          await page.getByLabel("Email").fill(email);
+          await page.getByLabel("Password", { exact: true }).fill(`wrong-${i}`);
+        }),
+      );
+      await Promise.all(pages.map(page => page.getByRole("button", { name: "Sign in" }).click()));
+      const answers = await Promise.all(
+        pages.map(async page => {
+          const alert = page.locator("form").getByRole("alert");
+          await expect(alert).toBeVisible();
+          return alert.textContent();
+        }),
+      );
+      expect(answers.filter(answer => answer === "Incorrect email or password.")).toHaveLength(8);
+      expect(answers.filter(answer => answer?.startsWith("Too many attempts."))).toHaveLength(4);
+    } finally {
+      await context.close();
+    }
   });
 });
 

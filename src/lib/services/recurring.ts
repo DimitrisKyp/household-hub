@@ -10,6 +10,7 @@ import { billsByCategory, FREQUENCIES, monthlyAmount, recurringTotals, spendingB
 import { currentMonthRange, todayIn } from "@/lib/format";
 import { isOneOf, UUID_PATTERN } from "@/lib/forms";
 import { authorize } from "@/lib/policy";
+import { nextDueDate } from "@/lib/reminders";
 import { money, oneOf, text } from "@/lib/validation";
 import { refreshBudgetPages, findCategory } from "@/lib/services/categories";
 import {
@@ -24,6 +25,7 @@ import {
 } from "@/lib/services/core";
 import { listExpenses } from "@/lib/services/expenses";
 import { findMemberRole } from "@/lib/services/members";
+import { clearReminderAlerts } from "@/lib/services/reminders";
 
 // ── Reads ────────────────────────────────────────────────────────────────────
 
@@ -151,11 +153,18 @@ export async function updateBillCategory(
 export async function deleteRecurringItem(ctx: ServiceContext, itemId: string): Promise<ServiceResult> {
   authorize(ctx.subject, "recurring.manage");
   if (!UUID_PATTERN.test(itemId)) return notFound("errors.itemGone");
-  const removed = await db
+  const [removed] = await db
     .delete(recurringItem)
     .where(and(eq(recurringItem.id, itemId), eq(recurringItem.householdId, ctx.householdId)))
-    .returning({ id: recurringItem.id });
-  if (!removed.length) return notFound("errors.itemGone");
+    .returning({
+      id: recurringItem.id,
+      dueOn: recurringItem.dueOn,
+      frequency: recurringItem.frequency,
+      paidThrough: recurringItem.paidThrough,
+    });
+  if (!removed) return notFound("errors.itemGone");
+  // Nobody should be told, or emailed, that a removed bill is due.
+  await clearReminderAlerts(ctx.householdId, "bill", removed.id, nextDueDate(removed));
   await refreshBudgetPages(ctx);
   return ok();
 }

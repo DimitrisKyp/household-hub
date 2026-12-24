@@ -12,7 +12,8 @@ import { createHouseholdWithOwner } from "@/lib/services/households";
 import { breachedPasswordError, translatedPasswordErrors } from "@/lib/password-errors";
 import { checkEmailPath, safeRedirectPath, verificationCallbackPath } from "@/lib/redirects";
 import { clientIp } from "@/lib/request";
-import { blockedFor, clearAttempts, countAttempt, isTooSoon, LIMITS, tooManyMessage, withMinimumDuration } from "@/lib/throttle";
+import { clearAttempts, isTooSoon, refundAttempt, takeAttempt } from "@/lib/services/rate-limits";
+import { LIMITS, tooManyMessage, withMinimumDuration } from "@/lib/throttle";
 import { getLocale, getTranslations, rememberLocale } from "@/i18n/server";
 import type { Translator } from "@/i18n/translate";
 import { rememberTheme } from "@/lib/preferences";
@@ -49,10 +50,8 @@ export async function signUpAction(_previousState: SignUpState, formData: FormDa
   if (householdError) errors.householdName = householdError;
   if (Object.keys(errors).length) return { errors, values };
 
-  const ipKey = `signup:${await clientIp()}`;
-  const waitSignUp = blockedFor(ipKey, LIMITS.signUpPerIp);
+  const waitSignUp = await takeAttempt(`signup:${await clientIp()}`, LIMITS.signUpPerIp);
   if (waitSignUp) return { values, error: tooManyMessage(waitSignUp, t) };
-  countAttempt(ipKey, LIMITS.signUpPerIp);
   const breached = await breachedPasswordError(t, password);
   if (breached) return { values, errors: { password: breached } };
 
@@ -100,11 +99,18 @@ export async function signInAction(_previousState: SignInState, formData: FormDa
     return { values, error: t("errors.signInMissing") };
   }
 
-  // Password guessing: limited per account and per address (only failed attempts count).
+  // Password guessing: limited per account and per address. Counted before the password is checked, so
+  // guesses sent all at once are limited too; a success gives them back, so only failures add up.
   const emailKey = `signin:email:${values.email}`;
   const ipKey = `signin:ip:${await clientIp()}`;
-  const wait = Math.max(blockedFor(emailKey, LIMITS.signInPerEmail), blockedFor(ipKey, LIMITS.signInPerIp));
-  if (wait) return { values, error: tooManyMessage(wait, t) };
+  const waitIp = await takeAttempt(ipKey, LIMITS.signInPerIp);
+  if (waitIp) return { values, error: tooManyMessage(waitIp, t) };
+  const waitEmail = await takeAttempt(emailKey, LIMITS.signInPerEmail);
+  if (waitEmail) {
+    // No password was tried, so it doesn't count against the address.
+    await refundAttempt(ipKey);
+    return { values, error: tooManyMessage(waitEmail, t) };
+  }
 
   const next = safeRedirectPath(formData.get("next"));
   let needsVerification = false;
@@ -122,14 +128,12 @@ export async function signInAction(_previousState: SignInState, formData: FormDa
       needsVerification = true;
     } else {
       if (!(error instanceof APIError)) console.error("Sign-in failed", error);
-      countAttempt(emailKey, LIMITS.signInPerEmail);
-      countAttempt(ipKey, LIMITS.signInPerIp);
       // Same message whether the email or the password is wrong, so accounts can't be probed.
       return { values, error: t("errors.signInWrong") };
     }
   }
 
-  clearAttempts(emailKey);
+  await Promise.all([clearAttempts(emailKey), refundAttempt(ipKey)]);
   if (needsVerification) redirect(checkEmailPath(values.email, "sign-in"));
   // Bring the theme and language chosen on another device to this browser.
   const theme = signedIn?.user ? await savedTheme(signedIn.user.id) : null;
@@ -167,7 +171,9 @@ export async function resendVerificationAction(
   const email = field(formData, "email").toLowerCase();
   if (!EMAIL_PATTERN.test(email)) return { error: t("errors.emailInvalid") };
 
-  if (isTooSoon(`verify:${email}`, EMAIL_COOLDOWN_MS)) {
+  const wait = await takeAttempt(`verify-request:${await clientIp()}`, LIMITS.verifyRequestPerIp);
+  if (wait) return { error: tooManyMessage(wait, t) };
+  if (await isTooSoon(`verify:${email}`, EMAIL_COOLDOWN_MS)) {
     return { error: t("errors.justSent") };
   }
 

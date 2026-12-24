@@ -26,6 +26,7 @@ PostgreSQL 17, managed with [Drizzle ORM](https://orm.drizzle.team).
 | `session`      | Logged-in sessions                                               |
 | `account`      | Login methods per user (hashed password, future Google login...) |
 | `verification` | Short-lived tokens (email verification, password reset)          |
+| `rate_limit`   | Attempts counted for the sign-in and email limits (hashed keys)  |
 
 ### Households and access
 

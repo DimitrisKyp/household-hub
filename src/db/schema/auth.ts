@@ -1,7 +1,7 @@
 // Tables required by Better Auth (user accounts, sessions, logins, verification tokens).
 // Field names (the JS keys) must match what Better Auth expects; column names are snake_case.
 // Better Auth generates string ids, so these tables use `text` primary keys.
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -70,6 +70,20 @@ export const verification = pgTable(
     ...timestamps,
   },
   t => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+/**
+ * Attempts counted for the limits in lib/throttle.ts, by lib/services/rate-limits.ts (not a Better Auth table). The key is a keyed
+ * hash, so no email or IP address is stored. The daily job deletes rows whose window has ended.
+ */
+export const rateLimit = pgTable(
+  "rate_limit",
+  {
+    key: varchar("key", { length: 64 }).primaryKey(),
+    count: integer("count").notNull(),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  },
+  t => [index("rate_limit_reset_at_idx").on(t.resetAt)],
 );
 
 export type User = typeof user.$inferSelect;

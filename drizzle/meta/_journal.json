@@ -113,6 +113,13 @@
       "when": 1796907296023,
       "tag": "0015_bank_credentials",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798114039476,
+      "tag": "0016_rate_limit",
+      "breakpoints": true
     }
   ]
 }

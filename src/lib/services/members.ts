@@ -12,7 +12,7 @@ import { EMAIL_COOLDOWN_MS, EMAIL_PATTERN, isUniqueViolation, UUID_PATTERN } fro
 import { announce } from "@/lib/live";
 import { roleChangedMessage } from "@/lib/notification-messages";
 import { authorize, can } from "@/lib/policy";
-import { isTooSoon } from "@/lib/throttle";
+import { isTooSoon } from "@/lib/services/rate-limits";
 import { oneOf } from "@/lib/validation";
 import { badRequest, conflict, invalid, notFound, ok, parseInput, type ServiceContext, type ServiceResult } from "@/lib/services/core";
 import {
@@ -86,7 +86,7 @@ export const inviteSchema = z.object({
 // Creates the invite (or refreshes the open one for that email with a new link and expiry) and emails it.
 async function issueInvite(ctx: ServiceContext, email: string, role: InvitableRole): Promise<ServiceResult<{ email: string }>> {
   authorize(ctx.subject, "member.invite", { householdId: ctx.householdId, role });
-  if (isTooSoon(`invite:${ctx.householdId}:${email}`, EMAIL_COOLDOWN_MS)) return conflict("errors.inviteTooSoon");
+  if (await isTooSoon(`invite:${ctx.householdId}:${email}`, EMAIL_COOLDOWN_MS)) return conflict("errors.inviteTooSoon");
 
   const token = newInviteToken();
   const values = { tokenHash: hashInviteToken(token), role, expiresAt: inviteExpiry(), invitedByUserId: ctx.user.id };

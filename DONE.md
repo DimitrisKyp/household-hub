@@ -4,6 +4,8 @@ Finished items moved here from TODO.md, newest first, with the commit that did t
 
 ## Live site
 
+- [x] Migration `0016_rate_limit` is applied to the production database (sign-in and email limits,
+      shared by every copy of the app). (282d16b)
 - [x] Migration `0015_bank_credentials` is applied to the production database (each household's
       own Enable Banking application, key encrypted). (1eda515)
 - [x] Migrations `0013_bank_connections` and `0014_drop_assets` are applied to the production
